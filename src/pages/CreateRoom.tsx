@@ -146,14 +146,14 @@ function CreateRoom() {
                 </label>
 
                 <Dropdown
-                  options={Array.from({ length: 18 }, (_, i) => i + 3)}
+                  options={Array.from({ length: 18 }, (_, i) => i + 2)}
                   defaultValue={10}
                   label="Maximum participants"
                   onChange={setParticipantLimit}
                 />
 
                 <p className="text-xs text-text-subtle">
-                  Includes you as the room admin. Choose between 3 and 20
+                  Includes you as the room admin. Choose between 2 and 20
                   people.
                 </p>
               </div>

@@ -165,7 +165,7 @@ function Lobby() {
     <div className="min-h-screen flex flex-col text-text">
       <Header />
 
-      <main className="w-[80%] mx-auto px-5 py-12 flex-1">
+      <main className="lg:w-[80%] w-full mx-auto px-5 py-12 flex-1">
         <p className="text-primary text-sm font-semibold tracking-widest uppercase">
           Room lobby
         </p>
@@ -223,15 +223,15 @@ function Lobby() {
             ))}
           </div>
 
-          {participants.length < 3 && (
+          {participants.length < 2 && (
             <p className="text-warning text-sm mt-5">
-              You need {3 - participants.length} more player(s) to start.
+              You need {2 - participants.length} more player(s) to start.
             </p>
           )}
 
           <button
             onClick={handleStartGame}
-            disabled={!isCurrentAdmin || participants.length < 3 || starting}
+            disabled={!isCurrentAdmin || participants.length < 2 || starting}
             className="w-full mt-7 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold py-4 disabled:opacity-40 disabled:cursor-not-allowed transition"
           >
             {starting ? "Starting..." : "Start game"}
