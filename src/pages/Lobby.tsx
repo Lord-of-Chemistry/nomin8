@@ -160,7 +160,7 @@ function Lobby() {
 
       if (startError) throw startError;
 
-      navigate(`/room/${room.id}/game`);
+      navigate(`/room/${roomId}/game`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start game.");
     } finally {

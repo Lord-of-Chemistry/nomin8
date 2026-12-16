@@ -105,7 +105,7 @@ function Game() {
 
   return (
     <main className="min-h-screen px-5 py-8 sm:px-8">
-      <div className="max-w-2xl mx-auto space-y-8">
+      <div className="w-full lg:w-[80%] mx-auto space-y-8">
         {/* Header */}
         <header className="flex items-center justify-between gap-4">
           <div>
