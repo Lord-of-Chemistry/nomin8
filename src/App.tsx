@@ -4,11 +4,13 @@ import InviteRoom from "./pages/InviteRoom";
 import JoinRoom from "./pages/JoinRoom";
 import Lobby from "./pages/Lobby";
 import { Routes, Route } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react"
 
 function App() {
   return (
     <div className="relative min-h-screen overflow-hidden">
       <div className="relative z-10">
+        <Analytics />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/create-room" element={<CreateRoom />} />
