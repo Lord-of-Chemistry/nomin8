@@ -274,7 +274,7 @@ function Game() {
                 <button
                   key={participant.id}
                   type="button"
-                  disabled={submitted || isMe || submitting}
+                  disabled={submitted || submitting}
                   onClick={() => setSelectedId(participant.id)}
                   className={`w-full flex items-center justify-between gap-3 p-4 rounded-xl border text-left transition-all ${
                     isSelected
