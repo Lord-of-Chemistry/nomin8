@@ -69,7 +69,7 @@ function JoinRoom() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12">
-      <div className="w-[60%] bg-surface rounded-xl p-6 sm:p-8">
+      <div className="lg:w-[80%] w-full bg-surface rounded-xl p-6 sm:p-8">
         <h1 className="font-heading text-3xl font-bold text-text text-center">
           nomin8<span className="text-primary">.</span>
         </h1>

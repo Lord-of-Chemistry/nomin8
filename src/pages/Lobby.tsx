@@ -154,9 +154,11 @@ function Lobby() {
   if (room && ["closed", "expired", "finished"].includes(room.status)) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-text px-5">
-        <h1 className="text-3xl font-bold">Room unavailable</h1>
-        <p>{error || `This room is ${room.status}.`}</p>
-        <button onClick={() => navigate("/")}>Back home</button>
+        <h1 className="text-3xl font-bold text-error">Room unavailable</h1>
+        <p className="text-error">{error || `This room is ${room.status}.`}</p>
+        <button onClick={() => navigate("/")} className="border background-bg">
+          ← Back home
+        </button>
       </div>
     );
   }
