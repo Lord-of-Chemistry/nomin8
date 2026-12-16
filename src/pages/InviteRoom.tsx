@@ -24,20 +24,6 @@ function InviteRoom() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [closing, setClosing] = useState(false);
 
-  const [copiedshare, setCopiedShare] = useState(false);
-
-  const inviteUrl = `${window.location.origin}/join/${room?.room_code}`;
-
-  async function copyShareLink() {
-    try {
-      await navigator.clipboard.writeText(inviteUrl);
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2000);
-    } catch {
-      setError("Could not copy invitation link.");
-    }
-  }
-
   useEffect(() => {
     async function fetchRoom() {
       if (!roomId) {
@@ -193,24 +179,6 @@ function InviteRoom() {
       setCopied(true);
     } catch {
       setError("Could not copy link. Please copy it manually.");
-    }
-  }
-
-  async function shareInvite() {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `Join ${room?.group_name} on Nomin8`,
-          text: `Come join our Nomin8 room! Room code: ${room?.room_code}`,
-          url: inviteLink,
-        });
-      } catch (error) {
-        if (error instanceof Error && error.name !== "AbortError") {
-          setError("Unable to share the invitation.");
-        }
-      }
-    } else {
-      await copyInviteLink();
     }
   }
 
