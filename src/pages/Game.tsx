@@ -239,25 +239,28 @@ function Game() {
     };
   }, [roomId, question?.id, currentParticipant?.id]);
 
-  // Submit a nomination.
-  async function handleSubmit() {
-    if (!roomId || !question || !selectedId || submitted || submitting) return;
+  // Submit a nomination immediately when someone is selected.
+  async function handleVote(participantId: string) {
+    if (!roomId || !question || submitted || submitting) return;
 
+    setSelectedId(participantId);
     setSubmitting(true);
     setError("");
 
     const { error: submitError } = await supabase.rpc("submit_vote", {
       p_room_id: roomId,
       p_question_id: question.id,
-      p_nominated_id: selectedId,
+      p_nominated_id: participantId,
     });
 
     if (submitError) {
+      setSelectedId("");
       setError(submitError.message);
       setSubmitting(false);
       return;
     }
 
+    setSubmitted(true);
     await refreshRound(question.id);
     setSubmitting(false);
   }
@@ -414,7 +417,7 @@ function Game() {
                       key={participant.id}
                       type="button"
                       disabled={submitted || submitting}
-                      onClick={() => setSelectedId(participant.id)}
+                      onClick={() => handleVote(participant.id)}
                       className={`w-full flex items-center justify-between gap-3 p-4 rounded-xl border text-left transition-all ${
                         isSelected
                           ? "border-primary bg-primary/10"
@@ -433,7 +436,7 @@ function Game() {
                           {participant.display_name}
                           {isMe && (
                             <span className="text-text-muted text-xs ml-2">
-                              You
+                              (You)
                             </span>
                           )}
                         </p>
@@ -452,20 +455,19 @@ function Game() {
                   );
                 })}
               </div>
-            </section>
 
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={!selectedId || submitted || submitting}
-              className="w-full rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-4 transition-colors"
-            >
-              {submitting
-                ? "Submitting..."
-                : submitted
-                  ? "Vote submitted ✓"
-                  : "Submit vote"}
-            </button>
+              {submitting && (
+                <p className="text-primary text-sm text-center">
+                  Saving your vote...
+                </p>
+              )}
+
+              {submitted && (
+                <p className="text-success text-sm text-center font-medium">
+                  Your vote is in ✓
+                </p>
+              )}
+            </section>
           </>
         )}
 
