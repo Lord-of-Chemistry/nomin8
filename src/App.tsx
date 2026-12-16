@@ -2,6 +2,7 @@ import HomePage from "./pages/HomePage";
 import CreateRoom from "./pages/CreateRoom";
 import InviteRoom from "./pages/InviteRoom";
 import JoinRoom from "./pages/JoinRoom";
+import Lobby from "./pages/Lobby";
 import { Routes, Route } from "react-router-dom";
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
           <Route path="/room/:roomId/invite" element={<InviteRoom />} />
           <Route path="/join" element={<JoinRoom />} />
           <Route path="/join/:roomCode" element={<JoinRoom />} />
+          <Route path="/room/:roomId/lobby" element={<Lobby />} />
         </Routes>
       </div>
     </div>

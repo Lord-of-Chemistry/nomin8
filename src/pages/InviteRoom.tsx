@@ -16,6 +16,7 @@ function InviteRoom() {
 
   const [room, setRoom] = useState<Room | null>(null);
   const [participantCount, setParticipantCount] = useState(0);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -110,6 +111,31 @@ function InviteRoom() {
           refreshParticipantCount();
         }
       });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [roomId]);
+
+  useEffect(() => {
+    if (!roomId) return;
+
+    const channel = supabase
+      .channel(`room-status-${roomId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "rooms",
+          filter: `id=eq.${roomId}`,
+        },
+        (payload) => {
+          const updatedRoom = payload.new as Room;
+          setRoom(updatedRoom);
+        },
+      )
+      .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
