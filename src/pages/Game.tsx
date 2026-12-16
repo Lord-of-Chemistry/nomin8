@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 
 type Participant = {
   id: string;
+  user_id: string;
   display_name: string;
   role: string;
 };
@@ -14,26 +15,51 @@ type Room = {
   status: string;
 };
 
+type Question = {
+  id: string;
+  question_text: string;
+  question_order: number;
+};
+
 function Game() {
   const { roomId } = useParams();
   const navigate = useNavigate();
 
   const [room, setRoom] = useState<Room | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [currentUserId, setCurrentUserId] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [voteCount, setVoteCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const question =
-    "Who's most likely to become famous and completely forget their friends?";
+  const question = questions[0] ?? null;
 
+  const currentParticipant = participants.find(
+    (participant) => participant.user_id === currentUserId,
+  );
+
+  // Load room, participants, user and questions.
   useEffect(() => {
     if (!roomId) return;
 
     async function loadGame() {
       setLoading(true);
       setError("");
+
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError || !userData.user) {
+        setError("Please reconnect to your room.");
+        setLoading(false);
+        return;
+      }
+
+      setCurrentUserId(userData.user.id);
 
       const { data: roomData, error: roomError } = await supabase
         .from("rooms")
@@ -55,23 +81,113 @@ function Game() {
 
       const { data: participantData, error: participantError } = await supabase
         .from("participants")
-        .select("id, display_name, role")
+        .select("id, user_id, display_name, role")
         .eq("room_id", roomId)
         .order("joined_at", { ascending: true });
 
       if (participantError) {
-        setError("Couldn't load the participants.");
+        setError("Couldn't load participants.");
+        setLoading(false);
+        return;
+      }
+
+      const { data: questionData, error: questionError } = await supabase
+        .from("questions")
+        .select("id, question_text, question_order")
+        .eq("room_id", roomId)
+        .order("question_order", { ascending: true });
+
+      if (questionError || !questionData?.length) {
+        setError("Couldn't load the game questions.");
         setLoading(false);
         return;
       }
 
       setRoom(roomData);
       setParticipants(participantData ?? []);
+      setQuestions(questionData);
       setLoading(false);
     }
 
     loadGame();
   }, [roomId]);
+
+  // Load submission count and listen for new submissions.
+  useEffect(() => {
+    if (!roomId || !question || !currentParticipant) return;
+
+    let active = true;
+
+    async function loadSubmissions() {
+      const { data, error: submissionError } = await supabase
+        .from("vote_submissions")
+        .select("voter_id")
+        .eq("room_id", roomId!)
+        .eq("question_id", question!.id);
+
+      if (submissionError) {
+        console.error(submissionError);
+        return;
+      }
+
+      if (!active) return;
+
+      setVoteCount(data.length);
+      setSubmitted(
+        data.some(
+          (submission) => submission.voter_id === currentParticipant!.id,
+        ),
+      );
+    }
+
+    loadSubmissions();
+
+    const channel = supabase
+      .channel(`vote-submissions-${roomId}-${question.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "vote_submissions",
+          filter: `room_id=eq.${roomId}`,
+        },
+        () => {
+          loadSubmissions();
+        },
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [roomId, question?.id, currentParticipant?.id]);
+
+  async function handleSubmit() {
+    if (!roomId || !question || !selectedId || submitted || submitting) {
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+
+    const { error: submitError } = await supabase.rpc("submit_vote", {
+      p_room_id: roomId,
+      p_question_id: question.id,
+      p_nominated_id: selectedId,
+    });
+
+    if (submitError) {
+      setError(submitError.message);
+      setSubmitting(false);
+      return;
+    }
+
+    setSubmitted(true);
+    setVoteCount((count) => count + 1);
+    setSubmitting(false);
+  }
 
   if (loading) {
     return (
@@ -81,10 +197,10 @@ function Game() {
     );
   }
 
-  if (error || !room) {
+  if (error && !room) {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-text-muted">{error || "Something went wrong."}</p>
+        <p className="text-text-muted">{error}</p>
         <button
           onClick={() => navigate("/")}
           className="text-primary hover:underline"
@@ -95,13 +211,7 @@ function Game() {
     );
   }
 
-  const handleSubmit = () => {
-    if (!selectedId || submitted) return;
-
-    // Temporary frontend interaction.
-    // Supabase vote submission comes next.
-    setSubmitted(true);
-  };
+  if (!room || !question) return null;
 
   return (
     <main className="min-h-screen px-5 py-8 sm:px-8">
@@ -120,20 +230,25 @@ function Game() {
           </span>
         </header>
 
-        {/* Question progress */}
+        {/* Progress */}
         <div className="flex justify-between text-xs text-text-muted">
-          <span>QUESTION 01</span>
-          <span>YOUR TURN</span>
+          <span>
+            QUESTION {String(question.question_order).padStart(2, "0")}
+            {" / "}
+            {String(questions.length).padStart(2, "0")}
+          </span>
+
+          <span>{submitted ? "VOTE SUBMITTED" : "YOUR TURN"}</span>
         </div>
 
-        {/* Question card */}
+        {/* Question */}
         <section className="bg-surface border border-border rounded-2xl p-6 sm:p-9 space-y-5">
           <p className="text-primary text-xs font-bold tracking-widest">
             WHO'S MOST LIKELY TO...
           </p>
 
           <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight text-text">
-            {question}
+            {question.question_text}
           </h1>
 
           <p className="text-text-muted text-sm leading-relaxed">
@@ -153,35 +268,36 @@ function Game() {
           <div className="space-y-3">
             {participants.map((participant) => {
               const isSelected = selectedId === participant.id;
-              const isMe = participant.role === "admin";
+              const isMe = participant.user_id === currentUserId;
 
               return (
                 <button
                   key={participant.id}
                   type="button"
-                  disabled={submitted}
+                  disabled={submitted || isMe || submitting}
                   onClick={() => setSelectedId(participant.id)}
                   className={`w-full flex items-center justify-between gap-3 p-4 rounded-xl border text-left transition-all ${
                     isSelected
                       ? "border-primary bg-primary/10"
                       : "border-border bg-surface hover:border-primary/50"
-                  } ${submitted ? "cursor-not-allowed opacity-80" : ""}`}
+                  } ${
+                    submitted || isMe ? "cursor-not-allowed opacity-60" : ""
+                  }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-full bg-surface-hover flex items-center justify-center font-semibold shrink-0">
                       {participant.display_name.charAt(0).toUpperCase()}
                     </div>
 
-                    <div className="min-w-0">
-                      <p className="font-medium truncate">
-                        {participant.display_name}
-                        {isMe && (
-                          <span className="text-text-muted text-xs ml-2">
-                            You
-                          </span>
-                        )}
-                      </p>
-                    </div>
+                    <p className="font-medium truncate">
+                      {participant.display_name}
+
+                      {isMe && (
+                        <span className="text-text-muted text-xs ml-2">
+                          You
+                        </span>
+                      )}
+                    </p>
                   </div>
 
                   <div
@@ -203,18 +319,47 @@ function Game() {
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={!selectedId || submitted}
+          disabled={!selectedId || submitted || submitting}
           className="w-full rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-4 transition-colors"
         >
-          {submitted ? "Vote submitted ✓" : "Submit vote"}
+          {submitting
+            ? "Submitting..."
+            : submitted
+              ? "Vote submitted ✓"
+              : "Submit vote"}
         </button>
 
-        {submitted && (
-          <p className="text-center text-success text-sm">
-            Your nomination has been recorded locally. Waiting for everyone
-            else...
+        {/* Live vote progress */}
+        <section className="bg-surface border border-border rounded-xl p-5 space-y-3">
+          <div className="flex justify-between items-center">
+            <p className="text-sm font-medium">Group progress</p>
+
+            <p className="text-primary font-semibold text-sm">
+              {voteCount}/{participants.length}
+            </p>
+          </div>
+
+          <div className="w-full h-2 rounded-full bg-surface-hover overflow-hidden">
+            <div
+              className="h-full bg-primary rounded-full transition-all duration-300"
+              style={{
+                width: `${
+                  participants.length
+                    ? (voteCount / participants.length) * 100
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
+
+          <p className="text-text-muted text-xs">
+            {submitted
+              ? "Your vote is in. Waiting for everyone else..."
+              : "Your nomination is still private."}
           </p>
-        )}
+        </section>
+
+        {error && <p className="text-error text-sm text-center">{error}</p>}
 
         <p className="text-center text-text-subtle text-xs">
           Made for friends. Powered by Nomin8.
