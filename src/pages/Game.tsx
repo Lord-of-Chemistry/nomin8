@@ -56,7 +56,12 @@ function Game() {
     questions.find((q) => q.question_order === room?.current_question_order) ??
     null;
 
-  // Load the game.
+  const allVoted = participants.length > 0 && voteCount === participants.length;
+
+  const progress = questions.length
+    ? ((question?.question_order ?? 0) / questions.length) * 100
+    : 0;
+
   useEffect(() => {
     if (!roomId) return;
 
@@ -120,7 +125,7 @@ function Game() {
     loadGame();
   }, [roomId]);
 
-  // Listen for room progression and game completion.
+  // Listen for room progression.
   useEffect(() => {
     if (!roomId) return;
 
@@ -145,7 +150,7 @@ function Game() {
     };
   }, [roomId]);
 
-  // Reset round-specific state when the question changes.
+  // Reset state for each new question.
   useEffect(() => {
     setSelectedId("");
     setSubmitted(false);
@@ -155,7 +160,6 @@ function Game() {
     setHasReadied(false);
   }, [question?.id]);
 
-  // Load submissions, results and readiness.
   async function refreshRound(questionId: string) {
     if (!roomId || !currentParticipant) return;
 
@@ -204,7 +208,7 @@ function Game() {
     }
   }
 
-  // Subscribe to live vote and readiness updates.
+  // Listen for live votes and readiness.
   useEffect(() => {
     if (!roomId || !question || !currentParticipant) return;
 
@@ -239,7 +243,7 @@ function Game() {
     };
   }, [roomId, question?.id, currentParticipant?.id]);
 
-  // Submit a nomination immediately when someone is selected.
+  // One-tap voting.
   async function handleVote(participantId: string) {
     if (!roomId || !question || submitted || submitting) return;
 
@@ -265,7 +269,7 @@ function Game() {
     setSubmitting(false);
   }
 
-  // Mark yourself ready for the next question.
+  // Ready for the next question.
   async function handleReady() {
     if (!roomId || hasReadied || readyLoading) return;
 
@@ -301,15 +305,18 @@ function Game() {
 
   if (loading) {
     return (
-      <main className="min-h-screen grid place-items-center text-text-muted">
-        Loading game...
+      <main className="min-h-screen grid place-items-center bg-bg text-text-muted">
+        <div className="text-center space-y-3">
+          <div className="w-9 h-9 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm">Getting the group together...</p>
+        </div>
       </main>
     );
   }
 
   if (error && !room) {
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+      <main className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center bg-bg">
         <p className="text-text-muted">{error}</p>
         <button
           onClick={() => navigate("/")}
@@ -323,27 +330,33 @@ function Game() {
 
   if (!room) return null;
 
-  // Final game screen.
   if (room.status === "finished") {
     return (
-      <main className="min-h-screen grid place-items-center px-5">
-        <section className="w-full text-center bg-surface border border-border rounded-2xl p-8 space-y-5">
-          <p className="text-primary font-bold tracking-widest text-sm">
-            NOMIN8
-          </p>
-          <h1 className="font-display text-4xl font-bold">That's a wrap!</h1>
-          <p className="text-text-muted">
-            {room.group_name} has completed all {questions.length} questions.
-          </p>
-          <p className="text-text-muted text-sm">
-            Thanks for playing. Final group results are coming next.
-          </p>
-          <button
-            onClick={() => navigate("/")}
-            className="w-full rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold py-4"
-          >
-            Back home
-          </button>
+      <main className="min-h-screen flex items-center justify-center px-5 py-10 bg-bg">
+        <section className="relative overflow-hidden max-w-lg w-full text-center bg-surface border border-border rounded-3xl p-8 sm:p-12 space-y-6">
+          <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 bg-primary/15 blur-3xl rounded-full pointer-events-none" />
+
+          <div className="relative">
+            <p className="text-primary font-bold tracking-[0.3em] text-xs">
+              NOMIN8
+            </p>
+            <div className="text-5xl my-7">🎉</div>
+            <h1 className="font-heading text-4xl sm:text-5xl font-bold">
+              That's a wrap.
+            </h1>
+            <p className="text-text-muted mt-4 leading-relaxed">
+              {room.group_name} has completed all {questions.length} questions.
+            </p>
+            <p className="text-text-muted text-sm mt-2">
+              Thanks for playing. You made some questionable decisions.
+            </p>
+            <button
+              onClick={() => navigate("/")}
+              className="mt-8 w-full rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold py-4 transition-colors"
+            >
+              Back home
+            </button>
+          </div>
         </section>
       </main>
     );
@@ -351,200 +364,181 @@ function Game() {
 
   if (!question) return null;
 
-  const allVoted = participants.length > 0 && voteCount === participants.length;
-
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
-      <div className="w-full lg:w-[80%] mx-auto space-y-8">
+    <main className="min-h-screen bg-bg text-text px-4 py-5 sm:px-8 sm:py-8">
+      <div className="max-w-5xl mx-auto space-y-8 sm:space-y-10">
+        {/* Header */}
         <header className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-primary font-bold tracking-widest text-sm">
-              NOMIN8
+            <p className="font-heading text-xl font-bold tracking-tight">
+              nomin<span className="text-primary">8</span>
             </p>
-            <p className="text-text-muted text-sm mt-1">{room.group_name}</p>
+            <p className="text-text-muted text-xs mt-1">
+              Playing with {room.group_name}
+            </p>
           </div>
-          <span className="text-xs px-3 py-2 rounded-full bg-surface border border-border text-success">
-            ● LIVE GAME
-          </span>
+
+          <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-2">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+            </span>
+            <span className="text-xs text-text-muted font-medium">LIVE</span>
+          </div>
         </header>
 
-        <div className="flex justify-between text-xs text-text-muted">
-          <span>
-            QUESTION {String(question.question_order).padStart(2, "0")}
-            {" / "}
-            {String(questions.length).padStart(2, "0")}
-          </span>
-          <span>
-            {allVoted
-              ? "VOTING COMPLETE"
-              : submitted
-                ? "VOTE SUBMITTED"
-                : "YOUR TURN"}
-          </span>
-        </div>
+        {/* Round progress */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-text-muted font-semibold tracking-widest">
+              ROUND {String(question.question_order).padStart(2, "0")}
+            </span>
+            <span className="text-text-muted">
+              {question.question_order} of {questions.length}
+            </span>
+          </div>
 
-        <section className="bg-surface border border-border rounded-2xl p-6 sm:p-9 space-y-5">
-          <p className="text-primary text-xs font-bold tracking-widest">
-            WHO'S MOST LIKELY TO...
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight text-text">
-            {question.question_text}
-          </h1>
-          <p className="text-text-muted text-sm leading-relaxed">
-            {results.length > 0
-              ? "Everyone has voted. Here's what the group thinks."
-              : "Choose one person. Your vote stays private until everyone has voted."}
-          </p>
+          <div className="h-1.5 rounded-full bg-surface-hover overflow-hidden">
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
         </section>
 
+        {/* Question */}
+        <section className="relative overflow-hidden rounded-3xl border border-border bg-surface px-6 py-9 sm:px-10 sm:py-12">
+          <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+
+          <div className="relative space-y-5">
+            <div className="flex items-center gap-2">
+              <span className="text-primary text-xs font-bold tracking-[0.25em]">
+                THE QUESTION
+              </span>
+              <span className="h-px w-10 bg-primary/50" />
+            </div>
+
+            <h1 className="font-heading text-3xl sm:text-5xl lg:text-6xl font-bold leading-[1.12] tracking-tight max-w-3xl">
+              {question.question_text}
+            </h1>
+
+            <p className="text-text-muted text-sm sm:text-base">
+              {allVoted
+                ? "The votes are in. Let's see what everyone thinks."
+                : submitted
+                  ? "Your choice has been locked in. The group is deciding..."
+                  : "Pick the person who fits the description best."}
+            </p>
+          </div>
+        </section>
+
+        {/* Voting */}
         {!allVoted && (
-          <>
-            <section className="space-y-4">
+          <section className="space-y-5">
+            <div className="flex items-end justify-between gap-3">
               <div>
-                <h2 className="font-semibold text-lg">Make your nomination</h2>
+                <h2 className="font-heading text-xl sm:text-2xl font-bold">
+                  Who's your pick?
+                </h2>
                 <p className="text-text-muted text-sm mt-1">
-                  Select one person from the group.
+                  Tap a name to cast your vote.
                 </p>
               </div>
 
-              <div className="space-y-3">
-                {participants.map((participant) => {
-                  const isSelected = selectedId === participant.id;
-                  const isMe = participant.user_id === currentUserId;
-
-                  return (
-                    <button
-                      key={participant.id}
-                      type="button"
-                      disabled={submitted || submitting}
-                      onClick={() => handleVote(participant.id)}
-                      className={`w-full flex items-center justify-between gap-3 p-4 rounded-xl border text-left transition-all ${
-                        isSelected
-                          ? "border-primary bg-primary/10"
-                          : "border-border bg-surface hover:border-primary/50"
-                      } ${
-                        submitted || submitting
-                          ? "cursor-not-allowed opacity-60"
-                          : "cursor-pointer"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-surface-hover flex items-center justify-center font-semibold shrink-0">
-                          {participant.display_name.charAt(0).toUpperCase()}
-                        </div>
-                        <p className="font-medium truncate">
-                          {participant.display_name}
-                          {isMe && (
-                            <span className="text-text-muted text-xs ml-2">
-                              (You)
-                            </span>
-                          )}
-                        </p>
-                      </div>
-
-                      <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                          isSelected
-                            ? "border-primary bg-primary text-white"
-                            : "border-muted"
-                        }`}
-                      >
-                        {isSelected && <span className="text-xs">✓</span>}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {submitting && (
-                <p className="text-primary text-sm text-center">
-                  Saving your vote...
-                </p>
-              )}
-
-              {submitted && (
-                <p className="text-success text-sm text-center font-medium">
-                  Your vote is in ✓
-                </p>
-              )}
-            </section>
-          </>
-        )}
-
-        {allVoted && (
-          <section className="bg-surface border border-border rounded-2xl p-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-lg">The results</h2>
-              <span className="text-success text-xs font-semibold">
-                ALL VOTES IN
+              <span className="text-xs text-text-muted whitespace-nowrap">
+                {participants.length} players
               </span>
             </div>
 
-            {results.length === 0 ? (
-              <p className="text-text-muted text-sm">Loading results...</p>
-            ) : (
-              <div className="space-y-4">
-                {results.map((result) => (
-                  <div key={result.nominee_id} className="space-y-2">
-                    <div className="flex justify-between gap-3 text-sm">
-                      <span className="font-medium">{result.nominee_name}</span>
-                      <span className="text-text-muted">
-                        {result.vote_count} vote(s) · {result.percentage}%
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {participants.map((participant, index) => {
+                const isSelected = selectedId === participant.id;
+                const isMe = participant.user_id === currentUserId;
+
+                return (
+                  <button
+                    key={participant.id}
+                    type="button"
+                    disabled={submitted || submitting}
+                    onClick={() => handleVote(participant.id)}
+                    className={`group relative min-h-32 sm:min-h-40 rounded-2xl border p-4 flex flex-col items-center justify-center gap-3 text-center transition-all duration-200 ${
+                      isSelected
+                        ? "border-primary bg-primary/15 ring-1 ring-primary/50"
+                        : "border-border bg-surface hover:border-primary/60 hover:bg-surface-hover hover:-translate-y-1"
+                    } ${
+                      submitted || submitting
+                        ? "cursor-not-allowed"
+                        : "cursor-pointer"
+                    }`}
+                  >
+                    <div
+                      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center font-heading text-xl font-bold transition-colors ${
+                        isSelected
+                          ? "bg-primary text-white"
+                          : "bg-surface-hover text-primary group-hover:bg-primary/20"
+                      }`}
+                    >
+                      {participant.display_name.charAt(0).toUpperCase()}
+                    </div>
+
+                    <div className="min-w-0 w-full">
+                      <p className="font-semibold text-sm sm:text-base truncate">
+                        {participant.display_name}
+                      </p>
+                      {isMe && (
+                        <p className="text-text-subtle text-xs mt-1">You</p>
+                      )}
+                    </div>
+
+                    {isSelected && (
+                      <span className="absolute top-3 right-3 text-primary text-sm">
+                        ✓
                       </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-surface-hover overflow-hidden">
-                      <div
-                        className="h-full bg-primary rounded-full transition-all duration-500"
-                        style={{ width: `${result.percentage}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {submitting && (
+              <p className="text-primary text-sm text-center animate-pulse">
+                Locking in your vote...
+              </p>
             )}
 
-            <div className="border-t border-border pt-5 space-y-3">
-              <div className="flex justify-between text-sm">
-                <span className="font-medium">Ready for next question</span>
-                <span className="text-primary font-semibold">
-                  {readyCount}/{participants.length}
-                </span>
+            {submitted && (
+              <div className="rounded-2xl border border-success/30 bg-success/5 px-4 py-4 text-center">
+                <p className="text-success font-semibold text-sm">
+                  ✓ Your vote is locked in
+                </p>
+                <p className="text-text-muted text-xs mt-1">
+                  Sit tight. Waiting for the others.
+                </p>
               </div>
-
-              <button
-                onClick={handleReady}
-                disabled={hasReadied || readyLoading || results.length === 0}
-                className="w-full rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-4"
-              >
-                {readyLoading
-                  ? "Please wait..."
-                  : hasReadied
-                    ? "You're ready ✓"
-                    : question.question_order === questions.length
-                      ? "Ready to finish"
-                      : "Next question →"}
-              </button>
-
-              <p className="text-text-muted text-xs text-center">
-                {hasReadied
-                  ? "Waiting for everyone else..."
-                  : "The next question begins when everyone is ready."}
-              </p>
-            </div>
+            )}
           </section>
         )}
 
+        {/* Voting progress */}
         {!allVoted && (
-          <section className="bg-surface border border-border rounded-xl p-5 space-y-3">
-            <div className="flex justify-between items-center">
-              <p className="text-sm font-medium">Group progress</p>
-              <p className="text-primary font-semibold text-sm">
+          <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold text-sm">Group progress</p>
+                <p className="text-text-muted text-xs mt-1">
+                  {submitted
+                    ? "Your vote has been counted."
+                    : "Votes are private."}
+                </p>
+              </div>
+              <p className="font-heading font-bold text-primary text-lg tabular-nums">
                 {voteCount}/{participants.length}
               </p>
             </div>
-            <div className="w-full h-2 rounded-full bg-surface-hover overflow-hidden">
+
+            <div className="h-2 rounded-full bg-surface-hover overflow-hidden">
               <div
-                className="h-full bg-primary rounded-full transition-all duration-300"
+                className="h-full rounded-full bg-primary transition-all duration-500"
                 style={{
                   width: `${
                     participants.length
@@ -554,19 +548,149 @@ function Game() {
                 }}
               />
             </div>
-            <p className="text-text-muted text-xs">
-              {submitted
-                ? "Your vote is in. Waiting for everyone else..."
-                : "Your nomination is still private."}
-            </p>
+          </section>
+        )}
+
+        {/* Results */}
+        {allVoted && (
+          <section className="space-y-6">
+            <div className="text-center space-y-2 py-3">
+              <p className="text-primary text-xs font-bold tracking-[0.25em]">
+                THE VERDICT
+              </p>
+              <h2 className="font-heading text-3xl sm:text-4xl font-bold">
+                The group has spoken.
+              </h2>
+              <p className="text-text-muted text-sm">
+                Here's how the votes landed.
+              </p>
+            </div>
+
+            {results.length === 0 ? (
+              <div className="rounded-2xl bg-surface border border-border p-6 text-center text-text-muted text-sm">
+                Loading the results...
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {results.map((result, index) => {
+                  const isWinner =
+                    result.vote_count > 0 &&
+                    result.vote_count === results[0].vote_count;
+
+                  return (
+                    <div
+                      key={result.nominee_id}
+                      className={`rounded-2xl border p-4 sm:p-5 transition-all ${
+                        isWinner
+                          ? "border-primary/60 bg-primary/10"
+                          : "border-border bg-surface"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-11 h-11 rounded-xl flex items-center justify-center font-heading font-bold shrink-0 ${
+                            isWinner
+                              ? "bg-primary text-white"
+                              : "bg-surface-hover text-text-muted"
+                          }`}
+                        >
+                          {isWinner ? "★" : index + 1}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold truncate">
+                            {result.nominee_name}
+                            {isWinner && (
+                              <span className="text-primary text-xs ml-2">
+                                TOP PICK
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-text-muted text-xs mt-1">
+                            {result.vote_count}{" "}
+                            {result.vote_count === 1 ? "vote" : "votes"}
+                          </p>
+                        </div>
+
+                        <p className="font-heading font-bold text-lg tabular-nums">
+                          {result.percentage}%
+                        </p>
+                      </div>
+
+                      <div className="mt-4 h-2 rounded-full bg-surface-hover overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-700 ${
+                            isWinner ? "bg-primary" : "bg-primary/40"
+                          }`}
+                          style={{ width: `${result.percentage}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Readiness */}
+            <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-heading font-bold text-lg">
+                    {question.question_order === questions.length
+                      ? "One last thing..."
+                      : "Keep it going?"}
+                  </h3>
+                  <p className="text-text-muted text-xs mt-1">
+                    Everyone needs to be ready to continue.
+                  </p>
+                </div>
+
+                <span className="text-primary font-bold text-lg tabular-nums">
+                  {readyCount}/{participants.length}
+                </span>
+              </div>
+
+              <div className="h-2 rounded-full bg-surface-hover overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-500"
+                  style={{
+                    width: `${
+                      participants.length
+                        ? (readyCount / participants.length) * 100
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+
+              <button
+                onClick={handleReady}
+                disabled={hasReadied || readyLoading || results.length === 0}
+                className="w-full rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-4 transition-all"
+              >
+                {readyLoading
+                  ? "One moment..."
+                  : hasReadied
+                    ? "You're all set ✓"
+                    : question.question_order === questions.length
+                      ? "Finish the game"
+                      : "Next question →"}
+              </button>
+
+              {hasReadied && (
+                <p className="text-text-muted text-xs text-center">
+                  You're ready. Waiting for the rest of the group.
+                </p>
+              )}
+            </section>
           </section>
         )}
 
         {error && <p className="text-error text-sm text-center">{error}</p>}
 
-        <p className="text-center text-text-subtle text-xs">
+        <footer className="text-center text-text-subtle text-xs pt-3 pb-5">
           Made for friends. Powered by Nomin8.
-        </p>
+        </footer>
       </div>
     </main>
   );
