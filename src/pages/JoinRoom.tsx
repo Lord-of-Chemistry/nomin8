@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase, ensureAuthenticated } from "../lib/supabase";
+import { Link } from "react-router-dom";
+import Header from "../components/Header";
 
 function JoinRoom() {
   const { roomCode } = useParams();
@@ -68,86 +70,94 @@ function JoinRoom() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12">
-      <div className="lg:w-[80%] w-full bg-surface rounded-xl p-6 sm:p-8">
-        <h1 className="font-heading text-3xl font-bold text-text text-center">
-          nomin8<span className="text-primary">.</span>
-        </h1>
+    <div>
+      <Header
+        rightContent={
+          <Link
+            to="/"
+            className="text-text-muted font-body text-xs sm:text-sm hover:text-text transition-colors whitespace-nowrap"
+          >
+            ← Back to Home
+          </Link>
+        }
+      />
+      <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
+        <div className="lg:w-[80%] w-full bg-surface rounded-xl p-6 sm:p-8">
+          {!joined ? (
+            <>
+              <p className="text-primary-light text-sm font-semibold text-center mt-8">
+                {roomCode ? "YOU'VE BEEN INVITED" : "JOIN THE FUN"}
+              </p>
 
-        {!joined ? (
-          <>
-            <p className="text-primary-light text-sm font-semibold text-center mt-8">
-              {roomCode ? "YOU'VE BEEN INVITED" : "JOIN THE FUN"}
-            </p>
+              <h2 className="font-heading text-2xl font-bold text-text text-center mt-3">
+                Ready to join the chaos?
+              </h2>
 
-            <h2 className="font-heading text-2xl font-bold text-text text-center mt-3">
-              Ready to join the chaos?
-            </h2>
+              <p className="text-text-muted text-sm text-center mt-3">
+                Enter your room code and display name.
+              </p>
 
-            <p className="text-text-muted text-sm text-center mt-3">
-              Enter your room code and display name.
-            </p>
+              <form onSubmit={handleJoin} className="mt-8">
+                <label className="block text-sm text-text-muted mb-2">
+                  Room code
+                </label>
 
-            <form onSubmit={handleJoin} className="mt-8">
-              <label className="block text-sm text-text-muted mb-2">
-                Room code
-              </label>
+                <input
+                  type="text"
+                  value={enteredRoomCode}
+                  onChange={(e) =>
+                    setEnteredRoomCode(e.target.value.toUpperCase())
+                  }
+                  placeholder="e.g. A1B2C3D4"
+                  maxLength={8}
+                  className="w-full bg-background border border-border rounded-md px-4 py-3 text-text uppercase tracking-widest outline-none focus:border-primary"
+                />
 
-              <input
-                type="text"
-                value={enteredRoomCode}
-                onChange={(e) =>
-                  setEnteredRoomCode(e.target.value.toUpperCase())
-                }
-                placeholder="e.g. A1B2C3D4"
-                maxLength={8}
-                className="w-full bg-background border border-border rounded-md px-4 py-3 text-text uppercase tracking-widest outline-none focus:border-primary"
-              />
+                <label className="block text-sm text-text-muted mb-2 mt-5">
+                  Your display name
+                </label>
 
-              <label className="block text-sm text-text-muted mb-2 mt-5">
-                Your display name
-              </label>
+                <input
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="What should we call you?"
+                  maxLength={24}
+                  className="w-full bg-background border border-border rounded-md px-4 py-3 text-text outline-none focus:border-primary"
+                />
 
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="What should we call you?"
-                maxLength={24}
-                className="w-full bg-background border border-border rounded-md px-4 py-3 text-text outline-none focus:border-primary"
-              />
+                {error && <p className="text-red-400 text-sm mt-3">{error}</p>}
 
-              {error && <p className="text-red-400 text-sm mt-3">{error}</p>}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-primary hover:bg-primary-light text-text font-medium rounded-md py-3 mt-6 transition-colors disabled:opacity-50"
+                >
+                  {loading ? "Joining..." : "Join Room →"}
+                </button>
+              </form>
+            </>
+          ) : (
+            <div className="text-center mt-10">
+              <p className="text-primary-light text-sm font-semibold">
+                YOU'RE IN!
+              </p>
+
+              <h2 className="font-heading text-2xl font-bold text-text mt-3">
+                Welcome, {displayName}!
+              </h2>
+
+              <p className="text-text-muted mt-3">You've joined {groupName}.</p>
 
               <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-primary hover:bg-primary-light text-text font-medium rounded-md py-3 mt-6 transition-colors disabled:opacity-50"
+                onClick={() => navigate(`/room/${roomId}/lobby`)}
+                className="w-full bg-primary hover:bg-primary-light text-text rounded-md py-3 mt-8 font-medium"
               >
-                {loading ? "Joining..." : "Join Room →"}
+                Enter Lobby →
               </button>
-            </form>
-          </>
-        ) : (
-          <div className="text-center mt-10">
-            <p className="text-primary-light text-sm font-semibold">
-              YOU'RE IN!
-            </p>
-
-            <h2 className="font-heading text-2xl font-bold text-text mt-3">
-              Welcome, {displayName}!
-            </h2>
-
-            <p className="text-text-muted mt-3">You've joined {groupName}.</p>
-
-            <button
-              onClick={() => navigate(`/room/${roomId}/lobby`)}
-              className="w-full bg-primary hover:bg-primary-light text-text rounded-md py-3 mt-8 font-medium"
-            >
-              Enter Lobby →
-            </button>
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

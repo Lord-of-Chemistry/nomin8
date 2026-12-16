@@ -57,26 +57,27 @@ function CreateRoom() {
         },
       });
     } catch (error) {
-  console.error("Room creation failed:", error);
+      console.error("Room creation failed:", error);
 
-  if (error && typeof error === "object") {
-    console.table({
-      message: "message" in error ? error.message : "Unknown",
-      code: "code" in error ? error.code : "N/A",
-      details: "details" in error ? error.details : "N/A",
-      hint: "hint" in error ? error.hint : "N/A",
-      status: "status" in error ? error.status : "N/A",
-    });
+      if (error && typeof error === "object") {
+        console.table({
+          message: "message" in error ? error.message : "Unknown",
+          code: "code" in error ? error.code : "N/A",
+          details: "details" in error ? error.details : "N/A",
+          hint: "hint" in error ? error.hint : "N/A",
+          status: "status" in error ? error.status : "N/A",
+        });
+      }
+
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
-
-  setErrorMessage(
-    error instanceof Error
-      ? error.message
-      : "Something went wrong. Please try again."
-  );
-} finally {
-  setLoading(false);
-}  }
 
   return (
     <div className="min-h-screen">
@@ -147,7 +148,7 @@ function CreateRoom() {
 
                 <Dropdown
                   options={Array.from({ length: 19 }, (_, i) => i + 2)}
-                  defaultValue={10}
+                  defaultValue={3}
                   label="Maximum participants"
                   onChange={setParticipantLimit}
                 />

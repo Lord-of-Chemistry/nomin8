@@ -24,6 +24,20 @@ function InviteRoom() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [closing, setClosing] = useState(false);
 
+  const [copiedshare, setCopiedShare] = useState(false);
+
+  const inviteUrl = `${window.location.origin}/join/${room?.room_code}`;
+
+  async function copyShareLink() {
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      setError("Could not copy invitation link.");
+    }
+  }
+
   useEffect(() => {
     async function fetchRoom() {
       if (!roomId) {
@@ -291,13 +305,6 @@ function InviteRoom() {
               className="w-full rounded-md bg-primary px-4 py-3 text-text font-medium hover:bg-primary-light transition-colors"
             >
               {copied ? "Link Copied ✓" : "Copy Invite Link"}
-            </button>
-
-            <button
-              onClick={shareInvite}
-              className="w-full rounded-md border border-border px-4 py-3 text-text font-medium hover:bg-background transition-colors"
-            >
-              Share Invitation
             </button>
 
             {isAdmin && (

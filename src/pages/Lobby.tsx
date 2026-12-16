@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase, ensureAuthenticated } from "../lib/supabase";
 import Header from "../components/Header";
@@ -7,6 +7,7 @@ import Footer from "../components/Footer";
 type Room = {
   id: string;
   group_name: string;
+  room_code: string;
   participant_limit: number;
   status: string;
 };
@@ -28,6 +29,42 @@ function Lobby() {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const inviteLink = room
+    ? `${window.location.origin}/join/${room.room_code}`
+    : "";
+
+  async function copyInviteLink() {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+
+      setCopied(true);
+
+      if (copyTimeout.current) {
+        clearTimeout(copyTimeout.current);
+      }
+
+      copyTimeout.current = setTimeout(() => {
+        setCopied(false);
+        copyTimeout.current = null;
+      }, 2000);
+
+      setError("");
+    } catch {
+      setError("Could not copy invitation link.");
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeout.current) {
+        clearTimeout(copyTimeout.current);
+      }
+    };
+  }, []);
 
   const loadLobby = useCallback(async () => {
     if (!roomId) {
@@ -39,11 +76,12 @@ function Lobby() {
     try {
       const user = await ensureAuthenticated();
       if (!user) throw new Error("Authentication required.");
+
       setCurrentUserId(user.id);
 
       const { data: roomData, error: roomError } = await supabase
         .from("rooms")
-        .select("id, group_name, participant_limit, status")
+        .select("id, group_name, room_code, participant_limit, status")
         .eq("id", roomId)
         .single();
 
@@ -151,7 +189,7 @@ function Lobby() {
     );
   }
 
-  if (room && ["closed", "expired", "finished"].includes(room.status)) {
+  if (["closed", "expired", "finished"].includes(room.status)) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-text px-5">
         <h1 className="text-3xl font-bold text-error">Room unavailable</h1>
@@ -172,9 +210,43 @@ function Lobby() {
           Room lobby
         </p>
 
-        <h1 className="font-heading text-3xl sm:text-5xl font-bold mt-3">
-          {room.group_name}
-        </h1>
+        <div className="flex items-center flex-wrap gap-3 mt-3">
+          <h1 className="font-heading text-3xl sm:text-5xl font-bold">
+            {room.group_name}
+          </h1>
+
+          <button
+            type="button"
+            onClick={copyInviteLink}
+            aria-label="Copy invitation link"
+            title="Copy invitation link"
+            className="text-text-muted hover:text-primary transition-colors p-2"
+          >
+            {copied ? (
+              "✓"
+            ) : (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-label="Copy invite link"
+              >
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+              </svg>
+            )}
+          </button>
+        </div>
+
+        {copied && (
+          <p className="text-success text-xs mt-2">Invitation link copied!</p>
+        )}
 
         <p className="text-text-muted mt-3">
           Waiting for everyone to join. The fun starts soon.
