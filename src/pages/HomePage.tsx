@@ -2,6 +2,7 @@ import Dot from "../assets/Dot.svg";
 import Circle from "../assets/Circle.svg";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
+import { Link } from "react-router-dom";
 
 function HomePage() {
   return (
@@ -28,14 +29,17 @@ function HomePage() {
         </h2>
 
         <div className="flex flex-col sm:flex-row gap-4 mt-10">
-          <a href="/create-room">
-            <button className="bg-primary-hover hover:bg-primary-light hover:scale-105 transition-all duration-300 text-sm font-body font-bold w-55 h-12 rounded-md text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+          <Link to="/create-room">
+            <button className="bg-primary-hover hover:bg-primary-light hover:scale-105 transition-all duration-300 text-sm font-body font-bold w-55 h-12 rounded-md text-text">
               Create a room
             </button>
-          </a>
-          <button className="bg-none border hover:bg-surface-hover hover:scale-105 transition-all duration-300 text-sm font-body font-bold w-55 h-12 rounded-md text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
-            Join a room
-          </button>
+          </Link>
+
+          <Link to="/join">
+            <button className="bg-none border hover:bg-surface-hover hover:scale-105 transition-all duration-300 text-sm font-body font-bold w-55 h-12 rounded-md text-text">
+              Join a room
+            </button>
+          </Link>
         </div>
       </main>
 

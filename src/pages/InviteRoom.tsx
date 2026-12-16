@@ -20,6 +20,9 @@ function InviteRoom() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [closing, setClosing] = useState(false);
+
   useEffect(() => {
     async function fetchRoom() {
       if (!roomId) {
@@ -42,6 +45,21 @@ function InviteRoom() {
 
       setRoom(data);
 
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        const { data: participant } = await supabase
+          .from("participants")
+          .select("role")
+          .eq("room_id", roomId)
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        setIsAdmin(participant?.role === "admin");
+      }
+
       const { count, error: countError } = await supabase
         .from("participants")
         .select("id", { count: "exact", head: true })
@@ -58,6 +76,72 @@ function InviteRoom() {
 
     fetchRoom();
   }, [roomId]);
+
+  useEffect(() => {
+    if (!roomId) return;
+
+    async function refreshParticipantCount() {
+      const { count, error } = await supabase
+        .from("participants")
+        .select("id", { count: "exact", head: true })
+        .eq("room_id", roomId);
+
+      if (!error) {
+        setParticipantCount(count ?? 0);
+      }
+    }
+
+    const channel = supabase
+      .channel(`participants-${roomId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "participants",
+          filter: `room_id=eq.${roomId}`,
+        },
+        () => {
+          refreshParticipantCount();
+        },
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          refreshParticipantCount();
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [roomId]);
+
+  async function handleCloseRoom() {
+    if (!room) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to close this room? Nobody will be able to rejoin.",
+    );
+
+    if (!confirmed) return;
+
+    setClosing(true);
+    setError("");
+
+    try {
+      const { error } = await supabase.rpc("close_room", {
+        p_room_id: room.id,
+      });
+
+      if (error) throw error;
+
+      setRoom({ ...room, status: "closed" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not close room.");
+    } finally {
+      setClosing(false);
+    }
+  }
 
   const inviteLink = room
     ? `${window.location.origin}/join/${room.room_code}`
@@ -94,6 +178,23 @@ function InviteRoom() {
     return (
       <div className="min-h-screen flex items-center justify-center text-text-muted">
         Loading your room...
+      </div>
+    );
+  }
+
+  if (room && ["closed", "expired"].includes(room.status)) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center">
+        <h1 className="text-3xl font-bold text-text">Room {room.status}</h1>
+        <p className="text-text-muted mt-3">
+          This room is no longer available.
+        </p>
+        <button
+          onClick={() => navigate("/")}
+          className="bg-primary text-text px-6 py-3 rounded-md mt-6"
+        >
+          Back Home
+        </button>
       </div>
     );
   }
@@ -172,6 +273,16 @@ function InviteRoom() {
             >
               Share Invitation
             </button>
+
+            {isAdmin && (
+              <button
+                onClick={handleCloseRoom}
+                disabled={closing}
+                className="w-full rounded-md border border-red-400/40 px-4 py-3 text-red-400 font-medium hover:bg-red-400/10 transition-colors disabled:opacity-50"
+              >
+                {closing ? "Closing Room..." : "Close Room"}
+              </button>
+            )}
 
             <button
               onClick={() => navigate(`/room/${room.id}/lobby`)}
