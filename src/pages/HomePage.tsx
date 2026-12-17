@@ -121,7 +121,7 @@ function HomePage() {
                 </p>
 
                 <h2 className="mt-4 font-heading text-2xl font-bold leading-tight tracking-tight text-text sm:text-3xl lg:text-4xl">
-                  Who is most likely to become famous and forget their friends?
+                  Who is most likely to become famous?
                 </h2>
               </div>
 
