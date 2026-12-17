@@ -368,7 +368,7 @@ function Game() {
 
     return (
       <main className="min-h-screen bg-bg text-text px-5 py-10">
-        <div className="max-w-2xl mx-auto space-y-8">
+        <div className="mx-auto space-y-8">
           <header className="text-center space-y-3">
             <p className="font-heading text-xl font-bold">
               nomin8<span className="text-primary">.</span>
