@@ -144,6 +144,27 @@ function InviteRoom() {
     };
   }, [roomId]);
 
+
+  // Automatically move participants when the room fills or the game starts
+  useEffect(() => {
+    if (!room) return;
+
+    // If the admin has started the game, go straight to Game.
+    if (room.status === "playing") {
+      navigate(`/room/${room.id}/game`, { replace: true });
+      return;
+    }
+
+    // If the room is full, move everyone to the Lobby.
+    if (
+      room.status === "waiting" &&
+      participantCount >= room.participant_limit
+    ) {
+      navigate(`/room/${room.id}/lobby`, { replace: true });
+    }
+  }, [room, participantCount, navigate]);
+
+
   async function handleCloseRoom() {
     if (!room) return;
 

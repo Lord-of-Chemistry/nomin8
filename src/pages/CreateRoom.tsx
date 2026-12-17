@@ -18,14 +18,20 @@ function CreateRoom() {
     groupName?: string;
     displayName?: string;
     participantLimit?: number;
+    questionCount?: number;
   } | null;
 
   const [groupName, setGroupName] = useState(previousGame?.groupName ?? "");
   const [displayName, setDisplayName] = useState(
     previousGame?.displayName ?? "",
   );
+
   const [participantLimit, setParticipantLimit] = useState(
-    previousGame?.participantLimit ?? 10,
+    previousGame?.participantLimit ?? 3,
+  );
+
+  const [questionCount, setQuestionCount] = useState(
+    previousGame?.questionCount ?? 20,
   );
 
   async function handleCreateRoom(e: React.FormEvent<HTMLFormElement>) {
@@ -46,6 +52,7 @@ function CreateRoom() {
         p_group_name: groupName.trim(),
         p_display_name: displayName.trim(),
         p_participant_limit: participantLimit,
+        p_question_count: questionCount,
       });
 
       if (error) throw error;
@@ -60,6 +67,8 @@ function CreateRoom() {
         state: {
           roomCode: room.room_code,
           groupName: groupName.trim(),
+          participantLimit,
+          questionCount,
         },
       });
     } catch (error) {
@@ -137,7 +146,7 @@ function CreateRoom() {
                 </p>
               </div>
 
-              <div className="rotate-[-3deg] rounded-xl bg-accent px-4 py-3 shadow-lg">
+              <div className="-rotate-3 rounded-xl bg-accent px-4 py-3 shadow-lg">
                 <p className="font-heading text-sm font-bold text-bg">
                   NO ESCAPE.
                 </p>
@@ -197,6 +206,7 @@ function CreateRoom() {
                     onChange={setDisplayName}
                   />
 
+                  {/* Participant limit */}
                   <div className="flex flex-col gap-2">
                     <label className="text-xs font-semibold text-text-muted sm:text-sm">
                       Maximum participants
@@ -215,6 +225,34 @@ function CreateRoom() {
                     </p>
                   </div>
 
+                  {/* Question count */}
+                  <div className="flex flex-col gap-2">
+                    <label className="text-xs font-semibold text-text-muted sm:text-sm">
+                      Number of questions
+                    </label>
+
+                    <Dropdown
+                      options={[10, 20, 30, 40]}
+                      defaultValue={questionCount}
+                      label="Number of questions"
+                      optionLabel="questions"
+                      onChange={setQuestionCount}
+                    />
+                    <Dropdown
+                      options={[10, 20, 30, 40]}
+                      defaultValue={questionCount}
+                      label="Number of questions"
+                      optionLabel="questions"
+                      onChange={setQuestionCount}
+                    />
+
+                    <p className="text-xs leading-5 text-text-subtle">
+                      Choose how long the chaos lasts. Questions are randomly
+                      selected across all 10 categories.
+                    </p>
+                  </div>
+
+                  {/* Error message */}
                   {errorMessage && (
                     <p
                       role="alert"

@@ -5,19 +5,26 @@ type DropdownProps = {
   defaultValue?: number;
   onChange?: (value: number) => void;
   label?: string;
+  optionLabel?: string;
 };
 
 function Dropdown({
   options,
-  defaultValue = 10,
+  defaultValue,
   onChange,
   label = "Maximum participants",
+  optionLabel = "participants",
 }: DropdownProps) {
-  const [selected, setSelected] = useState(3);
+  const initialValue = options.includes(defaultValue ?? -1)
+    ? defaultValue!
+    : options[0];
+
+  const [selected, setSelected] = useState(initialValue);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(
-    Math.max(0, options.indexOf(defaultValue)),
+    Math.max(0, options.indexOf(initialValue)),
   );
+
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -25,7 +32,17 @@ function Dropdown({
   const id = useId();
   const listboxId = `${id}-listbox`;
 
-  // close when clickinng outside
+  // Keep selection synchronised with the supplied default value.
+  useEffect(() => {
+    const nextValue = options.includes(defaultValue ?? -1)
+      ? defaultValue!
+      : options[0];
+
+    setSelected(nextValue);
+    setHighlightedIndex(Math.max(0, options.indexOf(nextValue)));
+  }, [defaultValue, options]);
+
+  // Close when clicking outside.
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
       if (
@@ -43,7 +60,7 @@ function Dropdown({
     };
   }, []);
 
-  // keep highlighted option visible
+  // Keep highlighted option visible.
   useEffect(() => {
     if (isOpen) {
       optionRefs.current[highlightedIndex]?.scrollIntoView({
@@ -85,11 +102,11 @@ function Dropdown({
     }
 
     if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+
       if (!isOpen) {
-        event.preventDefault();
         setIsOpen(true);
       } else {
-        event.preventDefault();
         selectOption(options[highlightedIndex]);
       }
     }
@@ -111,7 +128,6 @@ function Dropdown({
 
   return (
     <div ref={dropdownRef} className="relative w-full">
-      {/* Accessible label */}
       <span id={`${id}-label`} className="sr-only">
         {label}
       </span>
@@ -132,7 +148,7 @@ function Dropdown({
         className="
           group flex w-full items-center justify-between
           rounded-lg border border-border
-          bg-background px-4 py-3.5
+          bg-bg px-4 py-3.5
           text-sm sm:text-base text-text
           transition-all duration-200
           hover:border-primary/60
@@ -142,7 +158,9 @@ function Dropdown({
           focus-visible:border-primary
         "
       >
-        <span>{selected} participants</span>
+        <span>
+          {selected} {optionLabel}
+        </span>
 
         <svg
           className={`h-4 w-4 text-text-muted transition-transform duration-300 ${
@@ -205,12 +223,14 @@ function Dropdown({
                     isSelected
                       ? "bg-primary/15 text-primary font-medium"
                       : isHighlighted
-                        ? "bg-background text-text"
-                        : "text-text-muted hover:bg-background hover:text-text"
+                        ? "bg-bg text-text"
+                        : "text-text-muted hover:bg-bg hover:text-text"
                   }
                 `}
               >
-                <span>{number} participants</span>
+                <span>
+                  {number} {optionLabel}
+                </span>
 
                 {isSelected && (
                   <svg
