@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import Input from "../components/Input";
@@ -11,12 +10,26 @@ import { supabase, ensureAuthenticated } from "../lib/supabase";
 function CreateRoom() {
   const navigate = useNavigate();
 
-  const [groupName, setGroupName] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [participantLimit, setParticipantLimit] = useState(10);
-
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  const location = useLocation();
+
+  const previousGame = location.state as {
+    groupName?: string;
+    displayName?: string;
+    participantLimit?: number;
+  } | null;
+
+  const [groupName, setGroupName] = useState(previousGame?.groupName ?? "");
+
+  const [displayName, setDisplayName] = useState(
+    previousGame?.displayName ?? "",
+  );
+
+  const [participantLimit, setParticipantLimit] = useState(
+    previousGame?.participantLimit ?? 10,
+  );
 
   async function handleCreateRoom(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -148,7 +161,7 @@ function CreateRoom() {
 
                 <Dropdown
                   options={Array.from({ length: 19 }, (_, i) => i + 2)}
-                  defaultValue={3}
+                  defaultValue={10}
                   label="Maximum participants"
                   onChange={setParticipantLimit}
                 />

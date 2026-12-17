@@ -14,6 +14,7 @@ type Room = {
   group_name: string;
   status: string;
   current_question_order: number;
+  participant_limit: number;
 };
 
 type Question = {
@@ -85,7 +86,9 @@ function Game() {
 
       const { data: roomData, error: roomError } = await supabase
         .from("rooms")
-        .select("id, group_name, status, current_question_order")
+        .select(
+          "id, group_name, status, current_question_order, participant_limit",
+        )
         .eq("id", roomId)
         .single();
 
@@ -97,7 +100,7 @@ function Game() {
 
       const { data: participantData, error: participantError } = await supabase
         .from("participants")
-        .select("id, user_id, display_name, role")
+        .select("id, user_id, display_name, role, room_id, joined_at")
         .eq("room_id", roomId)
         .order("joined_at", { ascending: true });
 
@@ -467,13 +470,29 @@ function Game() {
               </section>
             </>
           )}
+          <div className="space-y-3 mt-8">
+            <button
+              onClick={() =>
+                navigate("/create-room", {
+                  state: {
+                    groupName: room.group_name,
+                    displayName: currentParticipant?.display_name ?? "",
+                    participantLimit: room.participant_limit,
+                  },
+                })
+              }
+              className="w-full rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold py-4 transition-colors"
+            >
+              Play Again ↗
+            </button>
 
-          <button
-            onClick={() => navigate("/")}
-            className="w-full rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold py-4 transition-colors"
-          >
-            Back home
-          </button>
+            <button
+              onClick={() => navigate("/")}
+              className="w-full rounded-xl border border-border hover:bg-surface-hover text-text font-semibold py-3 transition-colors"
+            >
+              Back home
+            </button>
+          </div>
 
           <p className="text-center text-text-subtle text-xs">
             Made for friends. Powered by Nomin8.
