@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
@@ -206,7 +205,7 @@ function InviteRoom() {
         <Header />
 
         <main className="flex flex-1 items-center justify-center px-5 py-16 text-center">
-          <div className="max-w-lg">
+          <div>
             <span className="inline-flex rounded-full border border-error/20 bg-error/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-error">
               Room unavailable
             </span>
@@ -239,7 +238,7 @@ function InviteRoom() {
         <Header />
 
         <main className="flex flex-1 items-center justify-center px-5 py-16 text-center">
-          <div className="max-w-md">
+          <div>
             <p className="text-sm font-bold uppercase tracking-widest text-error">
               Something went wrong
             </p>
@@ -249,7 +248,8 @@ function InviteRoom() {
             </h1>
 
             <p className="mt-3 text-sm text-text-muted">
-              {error || "This room may not exist or may no longer be available."}
+              {error ||
+                "This room may not exist or may no longer be available."}
             </p>
 
             <button
@@ -275,8 +275,7 @@ function InviteRoom() {
       <Header />
 
       <main className="relative z-10 flex flex-1 items-center px-5 py-12 sm:px-8 lg:px-12 xl:px-16">
-        <div className="mx-auto grid w-full max-w-[1500px] items-center gap-12 lg:grid-cols-[1fr_0.9fr] lg:gap-16">
-
+        <div className="mx-auto grid w-full items-center gap-12 lg:grid-cols-[1fr_0.9fr] lg:gap-16">
           {/* Left: Introduction */}
           <section className="relative">
             <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-4 py-2">
@@ -286,7 +285,7 @@ function InviteRoom() {
               </span>
             </div>
 
-            <h1 className="mt-7 max-w-2xl font-heading text-5xl font-bold leading-[1.05] tracking-tight text-text sm:text-6xl xl:text-7xl">
+            <h1 className="mt-7 font-heading text-5xl font-bold leading-[1.05] tracking-tight text-text sm:text-6xl xl:text-7xl">
               The group chat
               <br />
               is about to get
@@ -309,9 +308,9 @@ function InviteRoom() {
               </span>
             </h1>
 
-            <p className="mt-7 max-w-lg text-base leading-relaxed text-text-muted sm:text-lg">
-              Your room is ready. Now gather your suspects, share the invite
-              and prepare for some questionable allegations.
+            <p className="mt-7 text-base leading-relaxed text-text-muted sm:text-lg">
+              Your room is ready. Now gather your suspects, share the invite and
+              prepare for some questionable allegations.
             </p>
 
             <div className="mt-12 flex flex-wrap items-center gap-4">
@@ -344,7 +343,7 @@ function InviteRoom() {
               </div>
             </div>
 
-            <div className="mt-12 hidden max-w-md rotate-[-2deg] rounded-2xl border border-border bg-surface p-5 shadow-lg sm:block">
+            <div className="mt-12 hidden -rotate-2 rounded-2xl border border-border bg-surface p-5 shadow-lg sm:block">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary-light">
                 A friendly warning
               </p>
@@ -366,7 +365,6 @@ function InviteRoom() {
             </div>
 
             <div className="rounded-[28px] border border-border bg-surface/95 p-6 shadow-2xl backdrop-blur-xl sm:p-8 lg:p-10">
-
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-light">
