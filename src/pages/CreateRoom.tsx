@@ -238,13 +238,6 @@ function CreateRoom() {
                       optionLabel="questions"
                       onChange={setQuestionCount}
                     />
-                    <Dropdown
-                      options={[10, 20, 30, 40]}
-                      defaultValue={questionCount}
-                      label="Number of questions"
-                      optionLabel="questions"
-                      onChange={setQuestionCount}
-                    />
 
                     <p className="text-xs leading-5 text-text-subtle">
                       Choose how long the chaos lasts. Questions are randomly
