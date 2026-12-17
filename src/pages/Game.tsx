@@ -451,7 +451,7 @@ function Game() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {participants.map((participant, index) => {
+              {participants.map((participant) => {
                 const isSelected = selectedId === participant.id;
                 const isMe = participant.user_id === currentUserId;
 
