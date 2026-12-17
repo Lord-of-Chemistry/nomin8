@@ -99,6 +99,13 @@ function Game() {
         return;
       }
 
+      setRoom(roomData);
+
+      if (roomData.status === "expired") {
+        setLoading(false);
+        return;
+      }
+
       const { data: participantData, error: participantError } = await supabase
         .from("participants")
         .select("id, user_id, display_name, role, room_id, joined_at")
@@ -132,7 +139,7 @@ function Game() {
     loadGame();
   }, [roomId]);
 
-  // Listen for room progression.
+  // Listen for room progression and status changes.
   useEffect(() => {
     if (!roomId) return;
 
@@ -150,7 +157,22 @@ function Game() {
           setRoom(payload.new as Room);
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          supabase
+            .from("rooms")
+            .select(
+              "id, group_name, status, current_question_order, participant_limit",
+            )
+            .eq("id", roomId)
+            .single()
+            .then(({ data, error }) => {
+              if (data && !error) {
+                setRoom(data);
+              }
+            });
+        }
+      });
 
     return () => {
       supabase.removeChannel(channel);
@@ -389,6 +411,39 @@ function Game() {
   }
 
   if (!room) return null;
+
+  // EXPIRED ROOM SCREEN
+  if (room.status === "expired") {
+    return (
+      <main className="relative grid min-h-screen place-items-center overflow-hidden bg-bg px-6 text-text">
+        <div className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-primary/15 blur-[120px]" />
+
+        <section className="relative w-full max-w-xl rounded-3xl border border-border bg-surface p-8 text-center sm:p-12">
+          <div className="mb-6 text-6xl">⏳</div>
+
+          <p className="text-xs font-bold tracking-[0.25em] text-error">
+            ROOM EXPIRED
+          </p>
+
+          <h1 className="mt-4 font-heading text-3xl font-bold sm:text-5xl">
+            Time's up<span className="text-primary">.</span>
+          </h1>
+
+          <p className="mt-4 text-sm leading-relaxed text-text-muted">
+            This room expired after 30 minutes of inactivity. The game is no
+            longer available, but you can always start a new one.
+          </p>
+
+          <button
+            onClick={() => navigate("/")}
+            className="mt-8 w-full rounded-xl bg-primary px-6 py-4 font-bold text-white transition hover:bg-primary-hover"
+          >
+            Back home ↗
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   // FINAL GAME SCREEN
   if (room.status === "finished") {
@@ -932,7 +987,7 @@ function Game() {
             )}
 
             {/* READY FOR NEXT ROUND */}
-            <section className="mt-8 grid gap-6 rounded-[2rem] border border-border bg-surface p-6 sm:p-8 lg:grid-cols-[1fr_0.8fr] lg:items-center">
+            <section className="mt-8 grid gap-6 rounded-4xl border border-border bg-surface p-6 sm:p-8 lg:grid-cols-[1fr_0.8fr] lg:items-center">
               <div>
                 <p className="text-[10px] font-bold tracking-[0.25em] text-primary">
                   WHAT'S NEXT?
