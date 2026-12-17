@@ -42,6 +42,9 @@ function Game() {
   const [submitting, setSubmitting] = useState(false);
   const [voteCount, setVoteCount] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
+  const [finalResults, setFinalResults] = useState<Result[]>([]);
+  const [finalResultsLoading, setFinalResultsLoading] = useState(false);
+  const [finalResultsError, setFinalResultsError] = useState("");
   const [readyCount, setReadyCount] = useState(0);
   const [hasReadied, setHasReadied] = useState(false);
   const [readyLoading, setReadyLoading] = useState(false);
@@ -208,6 +211,32 @@ function Game() {
     }
   }
 
+  async function loadFinalResults() {
+    if (!roomId) return;
+
+    setFinalResultsLoading(true);
+    setFinalResultsError("");
+
+    const { data, error } = await supabase.rpc("get_final_results", {
+      p_room_id: roomId,
+    });
+
+    if (error) {
+      console.error("Final results error:", error);
+      setFinalResultsError("Couldn't load the final leaderboard.");
+    } else {
+      setFinalResults(data ?? []);
+    }
+
+    setFinalResultsLoading(false);
+  }
+
+  useEffect(() => {
+    if (room?.status === "finished") {
+      loadFinalResults();
+    }
+  }, [room?.status, roomId]);
+
   // Listen for live votes and readiness.
   useEffect(() => {
     if (!roomId || !question || !currentParticipant) return;
@@ -331,33 +360,125 @@ function Game() {
   if (!room) return null;
 
   if (room.status === "finished") {
-    return (
-      <main className="min-h-screen flex items-center justify-center px-5 py-10 bg-bg">
-        <section className="relative overflow-hidden max-w-lg w-full text-center bg-surface border border-border rounded-3xl p-8 sm:p-12 space-y-6">
-          <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 bg-primary/15 blur-3xl rounded-full pointer-events-none" />
+    const winner = finalResults.find(
+      (result) =>
+        result.vote_count === finalResults[0]?.vote_count &&
+        result.vote_count > 0,
+    );
 
-          <div className="relative">
-            <p className="text-primary font-bold tracking-[0.3em] text-xs">
-              NOMIN8
+    return (
+      <main className="min-h-screen bg-bg text-text px-5 py-10">
+        <div className="max-w-2xl mx-auto space-y-8">
+          <header className="text-center space-y-3">
+            <p className="font-heading text-xl font-bold">
+              nomin8<span className="text-primary">.</span>
             </p>
-            <div className="text-5xl my-7">🎉</div>
+            <div className="text-6xl py-4">🎉</div>
+            <p className="text-primary text-xs font-bold tracking-[0.3em]">
+              GAME COMPLETE
+            </p>
             <h1 className="font-heading text-4xl sm:text-5xl font-bold">
               That's a wrap.
             </h1>
-            <p className="text-text-muted mt-4 leading-relaxed">
-              {room.group_name} has completed all {questions.length} questions.
+            <p className="text-text-muted">
+              {room.group_name} survived all {questions.length} questions.
             </p>
-            <p className="text-text-muted text-sm mt-2">
-              Thanks for playing. You made some questionable decisions.
-            </p>
-            <button
-              onClick={() => navigate("/")}
-              className="mt-8 w-full rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold py-4 transition-colors"
-            >
-              Back home
-            </button>
-          </div>
-        </section>
+          </header>
+
+          {finalResultsLoading ? (
+            <div className="text-center py-10 text-text-muted">
+              Loading the final leaderboard...
+            </div>
+          ) : finalResultsError ? (
+            <div className="text-center py-8 space-y-3">
+              <p className="text-error">{finalResultsError}</p>
+              <button
+                onClick={loadFinalResults}
+                className="text-primary hover:underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : (
+            <>
+              {winner && (
+                <section className="text-center rounded-3xl border border-primary/50 bg-primary/10 p-7 space-y-3">
+                  <p className="text-primary text-xs font-bold tracking-widest">
+                    {finalResults.filter(
+                      (r) => r.vote_count === winner.vote_count,
+                    ).length > 1
+                      ? "TOP PICKS"
+                      : "MOST NOMINATED"}
+                  </p>
+                  <div className="text-4xl">👑</div>
+                  <h2 className="font-heading text-3xl font-bold">
+                    {finalResults
+                      .filter((r) => r.vote_count === winner.vote_count)
+                      .map((r) => r.nominee_name)
+                      .join(" & ")}
+                  </h2>
+                  <p className="text-text-muted text-sm">
+                    {winner.vote_count} nominations
+                  </p>
+                </section>
+              )}
+
+              <section className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="font-heading text-xl font-bold">
+                    Final leaderboard
+                  </h2>
+                  <span className="text-text-subtle text-xs">
+                    {finalResults.length} players
+                  </span>
+                </div>
+
+                {finalResults.map((result, index) => (
+                  <div
+                    key={result.nominee_id}
+                    className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4"
+                  >
+                    <span className="font-heading font-bold text-lg text-primary w-7">
+                      {index + 1}
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold truncate">
+                        {result.nominee_name}
+                      </p>
+                      <div className="mt-2 h-2 rounded-full bg-surface-hover overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-primary"
+                          style={{ width: `${result.percentage}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <p className="font-heading font-bold">
+                        {result.vote_count}
+                      </p>
+                      <p className="text-text-subtle text-xs">
+                        {result.percentage}%
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            </>
+          )}
+
+          <button
+            onClick={() => navigate("/")}
+            className="w-full rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold py-4 transition-colors"
+          >
+            Back home
+          </button>
+
+          <p className="text-center text-text-subtle text-xs">
+            Made for friends. Powered by Nomin8.
+          </p>
+        </div>
       </main>
     );
   }
@@ -371,7 +492,7 @@ function Game() {
         <header className="flex items-center justify-between gap-4">
           <div>
             <p className="font-heading text-xl font-bold tracking-tight">
-              nomin<span className="text-primary">8</span>
+              nomin8<span className="text-primary">.</span>
             </p>
             <p className="text-text-muted text-xs mt-1">
               Playing with {room.group_name}
@@ -418,7 +539,7 @@ function Game() {
               <span className="h-px w-10 bg-primary/50" />
             </div>
 
-            <h1 className="font-heading text-3xl sm:text-5xl lg:text-6xl font-bold leading-[1.12] tracking-tight max-w-3xl">
+            <h1 className="font-heading text-3xl text-center sm:text-5xl lg:text-6xl font-bold leading-[1.12] tracking-tight max-w-3xl">
               {question.question_text}
             </h1>
 
