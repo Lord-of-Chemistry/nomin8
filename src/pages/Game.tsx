@@ -418,8 +418,49 @@ function Game() {
       <main className="relative grid min-h-screen place-items-center overflow-hidden bg-bg px-6 text-text">
         <div className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-primary/15 blur-[120px]" />
 
-        <section className="relative w-full max-w-xl rounded-3xl border border-border bg-surface p-8 text-center sm:p-12">
-          <div className="mb-6 text-6xl">⏳</div>
+        <section className="relative w-full rounded-3xl border border-border bg-surface p-8 text-center sm:p-12">
+          <div className="mb-6 text-6xl">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="64"
+              height="64"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-label="Time out"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15.5 14" />
+              <rect
+                x="16"
+                y="15"
+                width="6"
+                height="6"
+                rx="1"
+                fill="currentColor"
+                stroke="none"
+              />
+              <line
+                x1="18"
+                y1="16.8"
+                x2="18"
+                y2="19.2"
+                stroke="#ffffff"
+                stroke-width="1.6"
+              />
+              <line
+                x1="20"
+                y1="16.8"
+                x2="20"
+                y2="19.2"
+                stroke="#ffffff"
+                stroke-width="1.6"
+              />
+            </svg>
+          </div>
 
           <p className="text-xs font-bold tracking-[0.25em] text-error">
             ROOM EXPIRED
