@@ -42,19 +42,19 @@ function Game() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [voteCount, setVoteCount] = useState(0);
+  const [advancing, setAdvancing] = useState(false);
   const [results, setResults] = useState<Result[]>([]);
   const [finalResults, setFinalResults] = useState<Result[]>([]);
   const [finalResultsLoading, setFinalResultsLoading] = useState(false);
   const [finalResultsError, setFinalResultsError] = useState("");
-  const [readyCount, setReadyCount] = useState(0);
-  const [hasReadied, setHasReadied] = useState(false);
-  const [readyLoading, setReadyLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const currentParticipant = participants.find(
     (participant) => participant.user_id === currentUserId,
   );
+
+  const isAdmin = currentParticipant?.role === "admin";
 
   const question =
     questions.find(
@@ -185,8 +185,6 @@ function Game() {
     setSubmitted(false);
     setVoteCount(0);
     setResults([]);
-    setReadyCount(0);
-    setHasReadied(false);
   }, [question?.id]);
 
   async function refreshRound(questionId: string) {
@@ -225,21 +223,6 @@ function Game() {
       }
     } else {
       setResults([]);
-    }
-
-    const { data: readiness, error: readinessError } = await supabase
-      .from("round_readiness")
-      .select("participant_id")
-      .eq("room_id", roomId)
-      .eq("question_id", questionId);
-
-    if (!readinessError) {
-      setReadyCount(readiness?.length ?? 0);
-      setHasReadied(
-        readiness?.some(
-          (item) => item.participant_id === currentParticipant.id,
-        ) ?? false,
-      );
     }
   }
 
@@ -332,45 +315,36 @@ function Game() {
   }
 
   // Ready for the next question.
-  async function handleReady() {
-    if (!roomId || hasReadied || readyLoading) return;
+  async function handleAdvance() {
+    if (!roomId || !isAdmin || advancing) return;
 
-    setReadyLoading(true);
+    setAdvancing(true);
     setError("");
 
-    const { data, error: readyError } = await supabase.rpc(
-      "mark_ready_and_advance",
+    const { data, error: advanceError } = await supabase.rpc(
+      "admin_advance_question",
       { p_room_id: roomId },
     );
 
-    if (readyError) {
-      setError(readyError.message);
-      setReadyLoading(false);
+    if (advanceError) {
+      setError(advanceError.message);
+      setAdvancing(false);
       return;
     }
 
     const response = data?.[0];
 
-    if (response) {
-      setReadyCount(response.ready_count);
-      setHasReadied(true);
-
-      if (response.room_status === "finished") {
-        setRoom((previous) =>
-          previous ? { ...previous, status: "finished" } : previous,
-        );
-      }
+    if (response?.room_status === "finished") {
+      setRoom((previous) =>
+        previous ? { ...previous, status: "finished" } : previous,
+      );
     }
 
-    setReadyLoading(false);
+    setAdvancing(false);
   }
 
   const progressWidth = participants.length
     ? (voteCount / participants.length) * 100
-    : 0;
-
-  const readinessWidth = participants.length
-    ? (readyCount / participants.length) * 100
     : 0;
 
   if (loading) {
@@ -1027,62 +1001,53 @@ function Game() {
               </div>
             )}
 
-            {/* READY FOR NEXT ROUND */}
-            <section className="mt-8 grid gap-6 rounded-4xl border border-border bg-surface p-6 sm:p-8 lg:grid-cols-[1fr_0.8fr] lg:items-center">
-              <div>
-                <p className="text-[10px] font-bold tracking-[0.25em] text-primary">
-                  WHAT'S NEXT?
-                </p>
-
-                <h3 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
-                  {question.question_order === questions.length
-                    ? "One last thing..."
-                    : "Ready for more chaos?"}
-                </h3>
-
-                <p className="mt-2 text-sm leading-relaxed text-text-muted">
-                  Everyone needs to be ready before the next question begins.
-                  Nobody gets left behind.
-                </p>
-              </div>
-
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-text-muted">
-                    Group readiness
-                  </span>
-                  <span className="font-heading text-lg font-bold tabular-nums text-accent">
-                    {readyCount}/{participants.length}
-                  </span>
-                </div>
-
-                <div className="h-2.5 overflow-hidden rounded-full bg-surface-hover">
-                  <div
-                    className="h-full rounded-full bg-accent transition-all duration-500"
-                    style={{ width: `${readinessWidth}%` }}
-                  />
-                </div>
-
-                <button
-                  onClick={handleReady}
-                  disabled={hasReadied || readyLoading || results.length === 0}
-                  className="mt-5 w-full rounded-xl bg-primary px-5 py-4 font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {readyLoading
-                    ? "One moment..."
-                    : hasReadied
-                      ? "You're ready ✓"
-                      : question.question_order === questions.length
-                        ? "Finish the game ↗"
-                        : "Next question →"}
-                </button>
-
-                {hasReadied && (
-                  <p className="mt-3 text-center text-xs text-text-muted">
-                    You're all set. Waiting for everyone else.
+            {/* ADMIN CONTROLS */}
+            <section className="mt-8 rounded-4xl border border-border bg-surface p-6 sm:p-8">
+              {isAdmin ? (
+                <>
+                  <p className="text-[10px] font-bold tracking-[0.25em] text-primary">
+                    GAME CONTROL
                   </p>
-                )}
-              </div>
+
+                  <h3 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
+                    {question.question_order === questions.length
+                      ? "Ready to wrap things up?"
+                      : "Ready for the next round?"}
+                  </h3>
+
+                  <p className="mt-2 text-sm text-text-muted">
+                    Everyone has voted. You're in control of when the next
+                    question begins.
+                  </p>
+
+                  <button
+                    onClick={handleAdvance}
+                    disabled={advancing || results.length === 0}
+                    className="mt-6 w-full rounded-xl bg-primary px-5 py-4 font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:min-w-64"
+                  >
+                    {advancing
+                      ? "Moving everyone..."
+                      : question.question_order === questions.length
+                        ? "Finish game ↗"
+                        : "Next question →"}
+                  </button>
+                </>
+              ) : (
+                <div className="text-center">
+                  <p className="text-[10px] font-bold tracking-[0.25em] text-accent">
+                    ADMIN CONTROLLED
+                  </p>
+
+                  <h3 className="mt-2 font-heading text-2xl font-bold">
+                    The admin has the floor.
+                  </h3>
+
+                  <p className="mt-2 text-sm text-text-muted">
+                    Your vote is in. Sit tight while the admin starts the next
+                    round.
+                  </p>
+                </div>
+              )}
             </section>
           </section>
         )}
