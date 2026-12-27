@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase, ensureAuthenticated } from "../lib/supabase";
@@ -87,12 +86,11 @@ function Lobby() {
 
       if (roomError) throw roomError;
 
-      const { data: participantData, error: participantError } =
-        await supabase
-          .from("participants")
-          .select("id, user_id, display_name, role")
-          .eq("room_id", roomId)
-          .order("joined_at", { ascending: true });
+      const { data: participantData, error: participantError } = await supabase
+        .from("participants")
+        .select("id, user_id, display_name, role")
+        .eq("room_id", roomId)
+        .order("joined_at", { ascending: true });
 
       if (participantError) throw participantError;
 
@@ -100,7 +98,7 @@ function Lobby() {
       setParticipants(participantData ?? []);
 
       if (roomData.status === "playing") {
-        navigate(`/room/${roomId}/game`, { replace: true });
+        navigate(`/room/${roomId}/select-game`, { replace: true });
         return;
       }
 
@@ -163,7 +161,7 @@ function Lobby() {
 
       if (startError) throw startError;
 
-      navigate(`/room/${roomId}/game`);
+      navigate(`/room/${roomId}/select-game`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start game.");
     } finally {
@@ -272,8 +270,8 @@ function Lobby() {
             </h1>
 
             <p className="mt-4 text-sm leading-relaxed text-text-muted sm:text-base">
-              The people are gathering. The accusations are loading.
-              Everyone needs to be here before the madness begins.
+              The people are gathering. The accusations are loading. Everyone
+              needs to be here before the madness begins.
             </p>
           </div>
 
@@ -312,9 +310,7 @@ function Lobby() {
               <div className="rounded-xl border border-border bg-bg px-4 py-2 text-right">
                 <p className="font-heading text-2xl font-bold tabular-nums text-text">
                   {participantCount}
-                  <span className="text-text-subtle">
-                    /{participantLimit}
-                  </span>
+                  <span className="text-text-subtle">/{participantLimit}</span>
                 </p>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">
                   Players
