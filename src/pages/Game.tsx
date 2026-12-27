@@ -462,173 +462,217 @@ function Game() {
 
   // FINAL GAME SCREEN
   if (room.status === "finished") {
-    const winner = finalResults.find(
-      (result) =>
-        result.vote_count === finalResults[0]?.vote_count &&
-        result.vote_count > 0,
+    const highestVotes = finalResults[0]?.vote_count ?? 0;
+
+    const topPicks =
+      highestVotes > 0
+        ? finalResults.filter((result) => result.vote_count === highestVotes)
+        : [];
+
+    const topPickIds = new Set(topPicks.map((result) => result.nominee_id));
+
+    const otherResults = finalResults.filter(
+      (result) => !topPickIds.has(result.nominee_id),
     );
 
-    const topPicks = winner
-      ? finalResults.filter((result) => result.vote_count === winner.vote_count)
-      : [];
-
     return (
-      <main className="relative min-h-screen overflow-hidden bg-bg text-text">
+      <main className="relative flex min-h-screen flex-col overflow-hidden bg-bg text-text lg:h-[100svh] lg:min-h-[680px]">
+        {/* BACKGROUND DECORATION */}
         <div className="pointer-events-none absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-primary/15 blur-[120px]" />
         <div className="pointer-events-none absolute -bottom-40 right-0 h-96 w-96 rounded-full bg-accent/10 blur-[120px]" />
 
-        <header className="relative z-10 flex items-center justify-between border-b border-border px-5 py-5 sm:px-8 lg:px-12">
+        {/* HEADER */}
+        <header className="relative z-10 flex shrink-0 items-center justify-between border-b border-border px-5 py-4 sm:px-8 lg:px-12">
           <button
             onClick={() => navigate("/")}
             className="font-heading text-2xl font-bold tracking-tight"
           >
             nomin8<span className="text-primary">.</span>
           </button>
+
           <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-[10px] font-bold tracking-widest text-accent">
             GAME OVER
           </span>
         </header>
 
-        <div className="relative z-10 mx-auto w-full px-5 py-12 sm:px-8 lg:py-16">
-          <section className="mb-12 text-center">
-            <div className="mb-6 inline-flex h-20 w-20 rotate-[-8deg] items-center justify-center rounded-3xl bg-accent text-4xl shadow-lg shadow-accent/10">
-              🏆
-            </div>
-
-            <p className="mb-3 text-xs font-bold tracking-[0.3em] text-accent">
+        {/* MAIN CONTENT */}
+        <div className="relative z-10 flex w-full flex-1 flex-col px-5 py-5 sm:px-8 lg:min-h-0 lg:px-12 lg:py-5 xl:px-16">
+          {/* TITLE */}
+          <section className="mb-5 flex shrink-0 flex-col items-center text-center sm:mb-6">
+            <p className="text-[10px] font-black tracking-[0.3em] text-accent sm:text-xs">
               THE FINAL VERDICT
             </p>
 
-            <h1 className="font-heading text-5xl font-bold tracking-tight sm:text-7xl">
+            <h1 className="mt-2 font-heading text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
               That's a wrap<span className="text-primary">.</span>
             </h1>
 
-            <p className="mx-auto mt-4 text-sm text-text-muted sm:text-base">
+            <p className="mt-2 text-xs text-text-muted sm:text-sm">
               {room.group_name} survived all {questions.length} rounds.
               Friendship may never recover.
             </p>
           </section>
 
+          {/* RESULTS AREA */}
           {finalResultsLoading ? (
-            <div className="rounded-3xl border border-border bg-surface p-10 text-center text-sm text-text-muted">
-              Loading the final leaderboard...
+            <div className="grid flex-1 place-items-center rounded-3xl border border-border bg-surface p-8 text-sm text-text-muted">
+              Loading the final results...
             </div>
           ) : finalResultsError ? (
-            <div className="rounded-3xl border border-border bg-surface p-8 text-center">
-              <p className="text-sm text-error">{finalResultsError}</p>
-              <button
-                onClick={loadFinalResults}
-                className="mt-4 text-sm font-semibold text-primary hover:underline"
-              >
-                Try again
-              </button>
+            <div className="grid flex-1 place-items-center rounded-3xl border border-border bg-surface p-8 text-center">
+              <div>
+                <p className="text-sm text-error">{finalResultsError}</p>
+                <button
+                  onClick={loadFinalResults}
+                  className="mt-4 text-sm font-semibold text-primary hover:underline"
+                >
+                  Try again
+                </button>
+              </div>
             </div>
           ) : (
-            <>
-              {winner && (
-                <section className="relative mb-10 overflow-hidden rounded-[2rem] border border-primary/40 bg-surface p-7 text-center sm:p-12">
-                  <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />
-                  <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-accent/10 blur-3xl" />
+            <section className="grid flex-1 gap-4 lg:min-h-0 lg:grid-cols-[0.85fr_1.15fr]">
+              {/* MOST NOMINATED SPOTLIGHT */}
+              <div className="relative flex min-h-[280px] flex-col items-center justify-center overflow-hidden rounded-[2rem] border border-primary/40 bg-surface p-6 text-center sm:p-9 lg:min-h-0">
+                <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-20 -left-16 h-56 w-56 rounded-full bg-accent/10 blur-3xl" />
 
-                  <div className="relative">
-                    <p className="text-xs font-bold tracking-[0.25em] text-accent">
-                      {topPicks.length > 1
-                        ? "THE GROUP'S FAVOURITES"
-                        : "MOST NOMINATED"}
-                    </p>
+                <div className="relative flex flex-col items-center">
+                  <span className="rounded-full bg-accent/10 px-4 py-2 text-[10px] font-black tracking-[0.2em] text-accent">
+                    {topPicks.length > 1
+                      ? "JOINT MOST NOMINATED"
+                      : topPicks.length === 1
+                        ? "MOST NOMINATED"
+                        : "NO NOMINATIONS"}
+                  </span>
 
-                    <div className="my-5 text-6xl">👑</div>
-
-                    <h2 className="font-heading text-3xl font-bold sm:text-5xl">
-                      {topPicks.map((item) => item.nominee_name).join(" & ")}
-                    </h2>
-
-                    <p className="mt-3 text-sm text-text-muted">
-                      {winner.vote_count}{" "}
-                      {winner.vote_count === 1 ? "nomination" : "nominations"}
-                    </p>
-
-                    <div className="mx-auto mt-6 inline-flex rotate-[-2deg] rounded-full bg-accent px-4 py-2 text-xs font-black tracking-widest text-bg">
-                      CERTIFIED MENACE
-                    </div>
+                  <div className="my-5 text-6xl sm:text-7xl">
+                    {topPicks.length > 0 ? "👑" : "🫧"}
                   </div>
-                </section>
-              )}
 
-              <section className="space-y-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
+                  {topPicks.length > 0 ? (
+                    <>
+                      <h2 className="font-heading text-3xl font-bold leading-tight sm:text-4xl xl:text-5xl">
+                        {topPicks.map((item) => item.nominee_name).join(" & ")}
+                      </h2>
+
+                      <p className="mt-3 text-sm text-text-muted">
+                        {highestVotes}{" "}
+                        {highestVotes === 1 ? "nomination" : "nominations"}
+                      </p>
+
+                      <p className="mt-5 min-w-xs text-sm leading-relaxed text-text-muted">
+                        The group has spoken. These are the names that appeared
+                        most often across all the allegations.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h2 className="font-heading text-3xl font-bold">
+                        Nobody?
+                      </h2>
+                      <p className="mt-3 text-sm text-text-muted">
+                        Not a single nomination. That's quite a plot twist.
+                      </p>
+                    </>
+                  )}
+
+                  <div className="mt-6 rotate-[-2deg] rounded-full bg-accent px-4 py-2 text-[10px] font-black tracking-widest text-bg">
+                    THE GROUP HAS RECEIPTS
+                  </div>
+                </div>
+              </div>
+
+              {/* EVERYONE'S RESULTS */}
+              <div className="flex min-h-0 flex-col rounded-[2rem] border border-border bg-surface/80 p-5 sm:p-6">
+                <div className="mb-4 flex shrink-0 items-end justify-between gap-3">
                   <div>
-                    <p className="text-xs font-bold tracking-[0.2em] text-primary">
-                      THE DAMAGE REPORT
+                    <p className="text-[10px] font-bold tracking-[0.25em] text-primary">
+                      THE GROUP'S RECEIPTS
                     </p>
-                    <h2 className="mt-1 font-heading text-2xl font-bold sm:text-3xl">
-                      Final leaderboard
+                    <h2 className="mt-1 font-heading text-xl font-bold sm:text-2xl">
+                      All the allegations.
                     </h2>
                   </div>
 
-                  <span className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-text-muted">
+                  <span className="shrink-0 rounded-full border border-border bg-bg px-3 py-1.5 text-[10px] font-semibold text-text-muted">
                     {finalResults.length} players
                   </span>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {finalResults.map((result, index) => {
-                    const isTop =
-                      result.vote_count > 0 &&
-                      result.vote_count === finalResults[0]?.vote_count;
+                <div className="grid content-start gap-2 sm:grid-cols-2 lg:min-h-0 lg:content-start lg:overflow-y-auto lg:pr-1">
+                  {topPicks.map((result) => (
+                    <div
+                      key={result.nominee_id}
+                      className="flex min-w-0 items-center gap-3 rounded-xl border border-accent/30 bg-accent/5 p-3"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-bg">
+                        ★
+                      </span>
 
-                    return (
-                      <div
-                        key={result.nominee_id}
-                        className={`rounded-2xl border p-4 transition ${
-                          isTop
-                            ? "border-primary/50 bg-primary/10"
-                            : "border-border bg-surface"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-heading text-lg font-bold ${
-                              isTop
-                                ? "bg-primary text-white"
-                                : "bg-surface-hover text-text-muted"
-                            }`}
-                          >
-                            {isTop ? "★" : index + 1}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate font-semibold">
-                              {result.nominee_name}
-                            </p>
-                            <p className="mt-1 text-xs text-text-muted">
-                              {result.vote_count}{" "}
-                              {result.vote_count === 1 ? "vote" : "votes"}
-                            </p>
-                          </div>
-
-                          <p className="font-heading text-lg font-bold tabular-nums">
-                            {result.percentage}%
-                          </p>
-                        </div>
-
-                        <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-hover">
-                          <div
-                            className={`h-full rounded-full transition-all duration-700 ${
-                              isTop ? "bg-accent" : "bg-primary/50"
-                            }`}
-                            style={{ width: `${result.percentage}%` }}
-                          />
-                        </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold">
+                          {result.nominee_name}
+                        </p>
+                        <p className="text-[10px] text-text-muted">
+                          Most nominated
+                        </p>
                       </div>
-                    );
-                  })}
+
+                      <div className="text-right">
+                        <p className="font-heading text-lg font-bold text-accent">
+                          {result.percentage}%
+                        </p>
+                        <p className="text-[9px] text-text-subtle">
+                          {result.vote_count} votes
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+
+                  {otherResults.map((result, index) => (
+                    <div
+                      key={result.nominee_id}
+                      className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-bg/60 p-3 transition-colors hover:border-primary/40"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-hover font-heading text-xs font-bold text-text-muted">
+                        {String(index + 2).padStart(2, "0")}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          {result.nominee_name}
+                        </p>
+                        <p className="text-[10px] text-text-muted">
+                          {result.vote_count}{" "}
+                          {result.vote_count === 1
+                            ? "nomination"
+                            : "nominations"}
+                        </p>
+                      </div>
+
+                      <p className="font-heading text-base font-bold tabular-nums">
+                        {result.percentage}%
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              </section>
-            </>
+
+                {finalResults.length === 0 && (
+                  <p className="py-8 text-center text-sm text-text-muted">
+                    No results are available yet.
+                  </p>
+                )}
+
+                <p className="mt-3 shrink-0 text-[10px] text-text-subtle">
+                  Every nomination counts. No rankings, no competition.
+                </p>
+              </div>
+            </section>
           )}
 
-          <section className="mt-10 grid gap-3 sm:grid-cols-2">
+          {/* ACTIONS */}
+          <section className="mt-5 grid shrink-0 gap-3 sm:grid-cols-2">
             <button
               onClick={() =>
                 navigate("/create-room", {
@@ -636,26 +680,30 @@ function Game() {
                     groupName: room.group_name,
                     displayName: currentParticipant?.display_name ?? "",
                     participantLimit: room.participant_limit,
+                    questionCount: questions.length,
                   },
                 })
               }
-              className="rounded-2xl bg-primary px-6 py-4 font-bold text-white transition hover:-translate-y-1 hover:bg-primary-hover"
+              className="rounded-2xl bg-primary px-6 py-3.5 font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-primary-hover"
             >
-              Run it back <span className="ml-2">↗</span>
+              Run it back ↗
             </button>
 
             <button
               onClick={() => navigate("/")}
-              className="rounded-2xl border border-border bg-surface px-6 py-4 font-bold transition hover:border-primary/50 hover:bg-surface-hover"
+              className="rounded-2xl border border-border bg-surface px-6 py-3.5 font-bold transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:bg-surface-hover"
             >
               Back home
             </button>
           </section>
+        </div>
 
-          <p className="mt-10 text-center text-xs text-text-subtle">
+        {/* FOOTER */}
+        <footer className="relative z-10 shrink-0 border-t border-border px-5 py-3 text-center">
+          <p className="text-[10px] text-text-subtle">
             Made for friends. Powered by WittySage.
           </p>
-        </div>
+        </footer>
       </main>
     );
   }
