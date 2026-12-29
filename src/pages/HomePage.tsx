@@ -1,188 +1,301 @@
-import Dot from "../assets/Dot.svg";
-import Circle from "../assets/Circle.svg";
-import Footer from "../components/Footer";
-import Header from "../components/Header";
 import { Link } from "react-router-dom";
+import {
+  motion,
+  useReducedMotion,
+} from "motion/react";
 
-const players = [
-  { name: "Ifeoma", initials: "I", color: "bg-primary/20 text-primary-light" },
-  { name: "Tunde", initials: "T", color: "bg-accent/15 text-accent" },
-  { name: "Akin", initials: "A", color: "bg-pink-500/15 text-pink-300" },
-  { name: "Demi", initials: "D", color: "bg-blue-500/15 text-blue-300" },
+import Header from "../components/Header";
+import Footer from "../components/Footer";
+import HomeGamePreview from "../components/HomeGamePreview";
+
+const friends = [
+  { initial: "I", color: "#a78bfa" },
+  { initial: "T", color: "#d7ff65" },
+  { initial: "A", color: "#ff79c6" },
+  { initial: "D", color: "#75a7ff" },
 ];
 
 function HomePage() {
+  const reduceMotion = useReducedMotion();
+
+  const entrance = {
+    hidden: {
+      opacity: 0,
+      y: reduceMotion ? 0 : 24,
+    },
+    visible: {
+      opacity: 1,
+      y: 0,
+    },
+  };
+
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-bg">
-      {/* Background decoration */}
-      <div className="pointer-events-none absolute -right-40 top-20 h-120 w-120 rounded-full bg-primary/10 blur-[120px]" />
-      <div className="pointer-events-none absolute -left-40 bottom-20 h-100 w-100 rounded-full bg-primary/10 blur-[120px]" />
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-bg text-text">
 
-      <img
-        src={Circle}
-        alt=""
+      {/* Background atmosphere */}
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[-15%] top-[15%] w-[650px] opacity-[0.08] lg:w-[900px]"
-      />
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -left-32 top-20 h-96 w-96 rounded-full bg-primary/10 blur-[120px]" />
 
-      <Header />
+        <div className="absolute -right-32 top-40 h-[450px] w-[450px] rounded-full bg-primary/15 blur-[140px]" />
 
-      <main className="relative z-10 flex flex-1 flex-col justify-center px-5 py-16 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
-        {/* Hero */}
-        <section className="grid w-full items-center gap-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 xl:gap-20">
-          {/* Left: Hero content */}
-          <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2">
-              <img src={Dot} alt="" className="h-2 w-2" />
-              <span className="text-[10px] font-bold tracking-[0.18em] text-primary-light sm:text-xs">
-                A LITTLE CHAOS. A LOT OF OPINIONS.
+        <div className="absolute left-1/3 top-[65%] h-64 w-64 rounded-full bg-pop-pink/5 blur-[100px]" />
+      </div>
+
+      <div className="relative z-10">
+        <Header />
+      </div>
+
+      <main className="relative z-10 flex flex-1 flex-col">
+
+        {/* HERO */}
+        <section className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-4 px-6 py-12 sm:px-10 lg:min-h-[calc(100vh-150px)] lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-20 lg:py-20 xl:px-24">
+
+          {/* LEFT SIDE */}
+          <motion.div
+            variants={{
+              hidden: {},
+              visible: {
+                transition: {
+                  staggerChildren: reduceMotion ? 0 : 0.12,
+                },
+              },
+            }}
+            initial="hidden"
+            animate="visible"
+            className="relative"
+          >
+            {/* Eyebrow */}
+            <motion.div
+              variants={entrance}
+              className="mb-7 inline-flex items-center gap-2 rounded-full border border-primary-light/25 bg-primary/10 px-4 py-2"
+            >
+              <motion.span
+                animate={
+                  reduceMotion
+                    ? {}
+                    : {
+                        scale: [1, 1.3, 1],
+                        opacity: [1, 0.5, 1],
+                      }
+                }
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                }}
+                className="h-2 w-2 rounded-full bg-accent"
+              />
+
+              <span className="text-[10px] font-bold tracking-[0.15em] text-primary-light sm:text-xs">
+                FRIENDSHIPS WERE NEVER THIS SAFE.
               </span>
-            </div>
+            </motion.div>
 
-            <h1 className="mt-8 font-heading text-[clamp(3.5rem,7vw,7.5rem)] font-bold leading-[0.98] tracking-[-0.065em] text-text">
-              Your friends.
+            {/* Headline */}
+            <motion.h1
+              variants={entrance}
+              className="max-w-[760px] font-heading text-[3.25rem] font-bold leading-[0.98] tracking-[-0.055em] sm:text-7xl xl:text-[6.2rem]"
+            >
+              Good friends.
               <br />
-              Your <span className="text-primary">allegations.</span>
+
+              Bad ideas.
               <br />
-              <span className="relative inline-block">
-                No defence.
-                <span className="absolute -bottom-2 left-0 h-2 w-3/4 -rotate-2 rounded-full bg-accent" />
+
+              <span className="relative inline-block text-accent">
+                Great games.
+                <motion.svg
+                  aria-hidden="true"
+                  viewBox="0 0 440 22"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  className="absolute -bottom-2 left-0 h-3 w-full overflow-visible sm:-bottom-3 sm:h-4"
+                >
+                  <motion.path
+                    d="M3 15C110 2 280 0 437 12"
+                    stroke="currentColor"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    initial={{ pathLength: reduceMotion ? 1 : 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.8,
+                      delay: 0.6,
+                    }}
+                  />
+                </motion.svg>
               </span>
-            </h1>
+            </motion.h1>
 
-            <p className="mt-9 text-base leading-8 text-text-muted sm:text-lg">
-              Think you know your friends? Put it to a vote. Find out what
-              everyone really thinks. Some friendships may not survive.
-            </p>
+            {/* Description */}
+            <motion.p
+              variants={entrance}
+              className="mt-8 max-w-[480px] text-base leading-relaxed text-text-muted sm:text-lg"
+            >
+              Turn your group chat into a game night.
+              Vote, bluff, expose your friends, and discover
+              who you can actually trust.
+            </motion.p>
 
-            <div className="mt-10 flex w-full flex-col gap-4 sm:w-auto sm:flex-row">
+            {/* CTA */}
+            <motion.div
+              variants={entrance}
+              className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
+            >
               <Link
                 to="/create-room"
-                className="group flex h-14 items-center justify-center gap-3 rounded-xl bg-primary-hover px-8 text-sm font-bold text-white shadow-lg shadow-primary/20 transition-all duration-200 hover:-translate-y-1 hover:bg-primary hover:shadow-primary/40"
+                className="group flex items-center justify-center gap-3 rounded-xl bg-accent px-7 py-4 font-heading text-base font-bold text-bg shadow-[0_8px_35px_rgba(215,255,101,0.15)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_45px_rgba(215,255,101,0.3)] active:scale-95"
               >
-                Create a room
-                <span className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1">
+                Start the chaos
+
+                <span className="transition-transform duration-300 group-hover:translate-x-1">
                   ↗
                 </span>
               </Link>
 
               <Link
                 to="/join"
-                className="flex h-14 items-center justify-center gap-3 rounded-xl border border-border bg-surface/70 px-8 text-sm font-bold text-text transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:bg-surface-hover"
+                className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface/40 px-7 py-4 font-heading text-base font-bold text-text transition-all duration-300 hover:-translate-y-1 hover:border-primary-light hover:bg-surface-hover active:scale-95"
               >
                 Join a room
-                <span>→</span>
+                <span className="text-primary-light">→</span>
               </Link>
-            </div>
+            </motion.div>
 
-            <div className="mt-9 flex items-center gap-3 text-xs text-text-subtle">
-              <div className="flex -space-x-2">
-                {players.slice(0, 3).map((player) => (
-                  <div
-                    key={player.name}
-                    className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-bg text-[10px] font-bold ${player.color}`}
+            {/* Social / friend stack */}
+            <motion.div
+              variants={entrance}
+              className="mt-10 flex items-center gap-4"
+            >
+              <div className="flex -space-x-3">
+                {friends.map((friend, index) => (
+                  <motion.div
+                    key={friend.initial}
+                    initial={
+                      reduceMotion
+                        ? {}
+                        : {
+                            opacity: 0,
+                            scale: 0.5,
+                            x: -15,
+                          }
+                    }
+                    animate={{
+                      opacity: 1,
+                      scale: 1,
+                      x: 0,
+                    }}
+                    transition={{
+                      delay: reduceMotion
+                        ? 0
+                        : 0.8 + index * 0.1,
+                      type: "spring",
+                    }}
+                    style={{
+                      backgroundColor: friend.color,
+                      zIndex: friends.length - index,
+                    }}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-bg font-heading text-sm font-bold text-bg"
                   >
-                    {player.initials}
-                  </div>
+                    {friend.initial}
+                  </motion.div>
                 ))}
               </div>
-              <span>Made for the group chat that has no chill.</span>
-            </div>
-          </div>
 
-          {/* Right: Game preview */}
-          <div className="relative mx-auto w-full lg:mx-0 lg:ml-auto">
-            {/* Floating label */}
-            <div className="animate-float absolute -right-2 -top-8 z-20 rounded-xl border border-border bg-surface px-4 py-3 shadow-xl sm:-right-5 sm:-top-10">
-              <p className="text-[9px] font-bold tracking-widest text-text-subtle">
-                THE GROUP CHAT
-              </p>
-              <p className="mt-1 text-xs font-bold text-accent">IS NOT SAFE.</p>
-            </div>
-
-            {/* Main game card */}
-            <div className="relative rotate-[-1deg] rounded-3xl border border-border bg-surface p-5 shadow-2xl shadow-black/30 transition-transform duration-500 hover:rotate-0 sm:p-7 lg:p-8">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 rounded-full bg-primary/15 px-3 py-2">
-                  <span className="h-2 w-2 rounded-full bg-primary-light" />
-                  <span className="text-[10px] font-bold tracking-widest text-primary-light">
-                    FRIENDSHIP
-                  </span>
-                </div>
-
-                <span className="text-xs font-semibold tracking-wider text-text-subtle">
-                  01 / 20
+              <div className="text-xs leading-relaxed text-text-muted">
+                <span className="font-semibold text-text">
+                  Real friends. Real opinions.
                 </span>
+
+                <br />
+
+                <span>No bots. No boring evenings.</span>
               </div>
+            </motion.div>
+          </motion.div>
 
-              <div className="mt-9">
-                <p className="text-xs font-semibold tracking-widest text-text-subtle">
-                  THE QUESTION IS...
-                </p>
-
-                <h2 className="mt-4 font-heading text-2xl font-bold leading-tight tracking-tight text-text sm:text-3xl lg:text-4xl">
-                  Who is most likely to become famous?
-                </h2>
-              </div>
-
-              <div className="mt-8 grid grid-cols-2 gap-3">
-                {players.map((player, index) => (
-                  <div
-                    key={player.name}
-                    className={`flex items-center gap-3 rounded-xl border border-border bg-bg/60 p-3 transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 sm:p-4 ${
-                      index === 1 ? "border-primary/40 bg-primary/5" : ""
-                    }`}
-                  >
-                    <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${player.color}`}
-                    >
-                      {player.initials}
-                    </div>
-
-                    <span className="truncate text-sm font-semibold text-text">
-                      {player.name}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-8 flex items-center justify-between border-t border-border pt-5">
-                <p className="text-xs text-text-subtle">
-                  Everyone votes. Nobody escapes.
-                </p>
-
-                <span className="text-lg text-primary-light">✳</span>
-              </div>
-            </div>
-
-            {/* Floating sticker */}
-            <div className="animate-float-reverse absolute -bottom-8 -left-3 z-20 rotate-[-8deg] rounded-xl bg-accent px-4 py-3 shadow-xl sm:-left-8">
-              <p className="font-heading text-sm font-bold text-bg">
-                NO SNITCHING.
-              </p>
-              <p className="text-[9px] font-semibold tracking-widest text-bg/70">
-                JUST VOTING.
-              </p>
-            </div>
+          {/* RIGHT SIDE — INTERACTIVE GAME */}
+          <div className="relative w-full">
+            <HomeGamePreview />
           </div>
         </section>
 
-        {/* Bottom strip */}
-        <section className="mt-28 flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[10px] font-bold tracking-[0.2em] text-text-subtle">
-            FRIENDSHIP TESTING SINCE DAY ONE.
-          </p>
+        {/* GAME IDENTITY STRIP */}
+        <section className="relative overflow-hidden border-y border-border/60 bg-surface-deep/60">
+          <motion.div
+            initial={
+              reduceMotion
+                ? {}
+                : { opacity: 0, y: 15 }
+            }
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+            className="mx-auto grid max-w-[1440px] grid-cols-1 divide-y divide-border/60 sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+          >
+            <div className="flex items-center gap-4 px-8 py-6 sm:px-10 lg:px-16">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-2xl">
+                🗳️
+              </span>
 
-          <p className="font-heading text-sm font-semibold text-text-muted">
-            Gather your people. Start the chaos.
-            <span className="ml-2 text-primary">✳</span>
-          </p>
+              <div>
+                <h3 className="font-heading font-bold text-text">
+                  Vote.
+                </h3>
+
+                <p className="text-xs text-text-muted">
+                  Somebody has to take the blame.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4 px-8 py-6 sm:px-10 lg:px-16">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-pop-pink/10 text-2xl">
+                🎭
+              </span>
+
+              <div>
+                <h3 className="font-heading font-bold text-text">
+                  Bluff.
+                </h3>
+
+                <p className="text-xs text-text-muted">
+                  Trust absolutely nobody.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4 px-8 py-6 sm:px-10 lg:px-16">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-2xl">
+                👀
+              </span>
+
+              <div>
+                <h3 className="font-heading font-bold text-text">
+                  Expose.
+                </h3>
+
+                <p className="text-xs text-text-muted">
+                  The truth is always messy.
+                </p>
+              </div>
+            </div>
+          </motion.div>
         </section>
+
+        {/* FINAL MICROCOPY */}
+        <div className="flex justify-center px-6 py-12 text-center">
+          <p className="font-heading text-sm font-medium text-text-subtle">
+            Made for friends.
+            <span className="mx-2 text-primary-light">✳</span>
+            Not responsible for the aftermath.
+          </p>
+        </div>
       </main>
 
-      <div className="relative z-10">
-        <Footer />
-      </div>
+      <Footer />
     </div>
   );
 }
