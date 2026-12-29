@@ -335,7 +335,7 @@ function Lobby() {
 
       <Header />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-5 py-12 sm:px-8 lg:px-12 xl:px-16">
+      <main className="relative z-10 mx-auto flex w-full flex-1 flex-col px-5 py-12 sm:px-8 lg:px-12 xl:px-16">
         {/* Heading */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}
@@ -355,12 +355,12 @@ function Lobby() {
               </span>
             </div>
 
-            <h1 className="mt-6 break-words font-heading text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="mt-6 wrap-break-word font-heading text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
               {room.group_name}
               <span className="text-primary-light">.</span>
             </h1>
 
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-text-muted sm:text-base">
+            <p className="mt-4 text-sm leading-relaxed text-text-muted sm:text-base">
               Everyone joins here before the game begins. Invite the rest of
               your group, then start when you're ready.
             </p>
