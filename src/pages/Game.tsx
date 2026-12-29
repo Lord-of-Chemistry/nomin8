@@ -481,12 +481,9 @@ function Game() {
         ? finalResults.filter((result) => result.vote_count === highestVotes)
         : [];
     const topIds = new Set(topPicks.map((result) => result.nominee_id));
-    const otherResults = finalResults.filter(
-      (result) => !topIds.has(result.nominee_id),
-    );
-
+    
     return (
-      <main className="flex h-[100svh] min-h-[560px] flex-col overflow-hidden bg-bg text-text">
+      <main className="flex h-svh min-h-140 flex-col overflow-hidden bg-bg text-text">
         <Header finished />
 
         <section className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:p-5">
@@ -765,7 +762,7 @@ function Game() {
 
               <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-                  {participants.map((participant, index) => {
+                  {participants.map((participant) => {
                     const isSelected = selectedId === participant.id;
                     const isMe = participant.user_id === currentUserId;
 
