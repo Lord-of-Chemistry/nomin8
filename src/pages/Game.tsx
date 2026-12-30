@@ -45,6 +45,7 @@ function Game() {
   const [advancing, setAdvancing] = useState(false);
   const [results, setResults] = useState<Result[]>([]);
   const [showRecap, setShowRecap] = useState(false);
+  const [recapTransition, setRecapTransition] = useState(false);
   const [memoryIndex, setMemoryIndex] = useState(0);
   const [memoryResults, setMemoryResults] = useState<
     { question_id: string; question_text: string; question_order: number; results: Result[] }[]
@@ -411,6 +412,17 @@ function Game() {
     setAdvancing(false);
   }
 
+  function handleEnterRecap() {
+  if (recapTransition) return;
+
+  setRecapTransition(true);
+
+  window.setTimeout(() => {
+    setShowRecap(true);
+    setRecapTransition(false);
+  }, 1100);
+}
+
     // GAME HEADER
   const Header = ({ finished = false }: { finished?: boolean }) => (
     <header className="relative z-20 flex h-[72px] shrink-0 items-center justify-between border-b border-white/10 bg-[#100d1c] px-5 sm:px-8">
@@ -569,9 +581,15 @@ function Game() {
                     <p className="mt-1 text-[9px] font-black uppercase tracking-[0.16em] text-white/40">People involved</p>
                   </div>
                 </div>
-                <button type="button" onClick={() => setShowRecap(true)} className="mt-8 flex w-full items-center justify-center gap-3 rounded-full bg-[#d7ff65] px-7 py-4 text-sm font-black text-[#100d1c] transition hover:scale-[1.02] active:scale-[0.98]">
-                  Relive the chaos <span aria-hidden="true">→</span>
-                </button>
+                <button
+  type="button"
+  onClick={handleEnterRecap}
+  disabled={recapTransition}
+  className="mt-8 flex w-full items-center justify-center gap-3 rounded-full bg-[#d7ff65] px-7 py-4 text-sm font-black text-[#100d1c] transition hover:scale-[1.02] active:scale-[0.98] disabled:pointer-events-none"
+>
+  {recapTransition ? "Opening the receipts..." : "Relive the chaos"}
+  <span aria-hidden="true">→</span>
+</button>
                 <p className="mt-3 text-center text-[10px] text-white/30">Your results are waiting.</p>
               </div>
             </div>
@@ -582,7 +600,26 @@ function Game() {
 
     return (
       <main className="relative flex min-h-[100svh] flex-col overflow-x-clip bg-[#100d1c] text-white">
-        <Header finished />
+        <Header finished />{recapTransition && (
+  <div
+    className="pointer-events-none fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-[#100d1c]"
+    aria-live="polite"
+  >
+    <div className="n8-curtain absolute inset-0 bg-[#d7ff65]" />
+
+    <div className="n8-flash absolute inset-0 bg-white" />
+
+    <div className="relative z-10 text-center">
+      <p className="n8-title-reveal font-heading text-5xl font-black tracking-tight text-[#100d1c] sm:text-7xl">
+        THE RECEIPTS<span className="text-white">.</span>
+      </p>
+      <p className="mt-4 text-[10px] font-black uppercase tracking-[0.4em] text-[#100d1c]/60">
+        Time to face the truth
+      </p>
+    </div>
+  </div>
+)}
+
         <section className="relative flex flex-1 flex-col">
           <div className="pointer-events-none absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full bg-[#8b5cf6]/10 blur-[130px]" />
           <div className="pointer-events-none absolute -bottom-48 -left-40 h-[500px] w-[500px] rounded-full bg-[#d7ff65]/[0.06] blur-[130px]" />

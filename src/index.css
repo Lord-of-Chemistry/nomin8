@@ -295,3 +295,63 @@ button:not(:disabled) {
     animation: none !important;
   }
 }
+
+
+@keyframes n8-curtain {
+  0% {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  35% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  70% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes n8-flash {
+  0% { opacity: 0; }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+@keyframes n8-title-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(35px) scale(.94);
+    letter-spacing: .25em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    letter-spacing: normal;
+  }
+}
+
+.n8-curtain {
+  transform-origin: bottom;
+  animation: n8-curtain 1100ms cubic-bezier(.76,0,.24,1) both;
+}
+
+.n8-flash {
+  animation: n8-flash 850ms ease-out both;
+}
+
+.n8-title-reveal {
+  animation: n8-title-reveal 750ms cubic-bezier(.16,1,.3,1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n8-curtain,
+  .n8-flash,
+  .n8-title-reveal {
+    animation: none !important;
+  }
+}
