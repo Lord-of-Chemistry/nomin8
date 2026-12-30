@@ -44,9 +44,13 @@ function Game() {
   const [voteCount, setVoteCount] = useState(0);
   const [advancing, setAdvancing] = useState(false);
   const [results, setResults] = useState<Result[]>([]);
-  const [finalResults, setFinalResults] = useState<Result[]>([]);
-  const [finalResultsLoading, setFinalResultsLoading] = useState(false);
-  const [finalResultsError, setFinalResultsError] = useState("");
+  const [showRecap, setShowRecap] = useState(false);
+  const [memoryIndex, setMemoryIndex] = useState(0);
+  const [memoryResults, setMemoryResults] = useState<
+    { question_id: string; question_text: string; question_order: number; results: Result[] }[]
+  >([]);
+  const [memoryLoading, setMemoryLoading] = useState(false);
+  const [memoryError, setMemoryError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -249,32 +253,74 @@ function Game() {
     [roomId, currentParticipant?.id, participants.length],
   );
 
-  const loadFinalResults = useCallback(async () => {
+  const loadMemoryResults = useCallback(async () => {
     if (!roomId) return;
 
-    setFinalResultsLoading(true);
-    setFinalResultsError("");
+    setMemoryLoading(true);
+    setMemoryError("");
 
-    const { data, error: resultError } = await supabase.rpc(
-      "get_final_results",
+    const { data, error: memoryQueryError } = await supabase.rpc(
+      "get_question_memory_results",
       { p_room_id: roomId },
     );
 
-    if (resultError) {
-      console.error("Final results error:", resultError);
-      setFinalResultsError("Couldn't load the final leaderboard.");
-    } else {
-      setFinalResults(data ?? []);
+    if (memoryQueryError) {
+      console.error("Memory results error:", memoryQueryError);
+      setMemoryError("We couldn't load this game's results. Please try again.");
+      setMemoryLoading(false);
+      return;
     }
 
-    setFinalResultsLoading(false);
+    const grouped = new Map<
+      string,
+      {
+        question_id: string;
+        question_text: string;
+        question_order: number;
+        results: Result[];
+      }
+    >();
+
+    (data ?? []).forEach((row: {
+      question_id: string;
+      question_text: string;
+      question_order: number;
+      nominee_id: string;
+      nominee_name: string;
+      vote_count: number;
+      percentage: number;
+    }) => {
+      if (!grouped.has(row.question_id)) {
+        grouped.set(row.question_id, {
+          question_id: row.question_id,
+          question_text: row.question_text,
+          question_order: row.question_order,
+          results: [],
+        });
+      }
+
+      grouped.get(row.question_id)!.results.push({
+        nominee_id: row.nominee_id,
+        nominee_name: row.nominee_name,
+        vote_count: Number(row.vote_count),
+        percentage: Number(row.percentage),
+      });
+    });
+
+    const memories = Array.from(grouped.values()).sort(
+      (a, b) => a.question_order - b.question_order,
+    );
+
+    setMemoryResults(memories);
+    setMemoryIndex(0);
+    setMemoryLoading(false);
   }, [roomId]);
 
   useEffect(() => {
     if (room?.status === "finished") {
-      loadFinalResults();
+      loadMemoryResults();
     }
-  }, [room?.status, loadFinalResults]);
+  }, [room?.status, loadMemoryResults]);
 
   // Live votes and readiness.
   useEffect(() => {
@@ -490,221 +536,130 @@ function Game() {
     );
   }
 
-  // FINAL RESULTS
+  // POST-GAME COMPLETION AND PERSONAL RESULTS RECAP
   if (room.status === "finished") {
-    const highestVotes = finalResults[0]?.vote_count ?? 0;
+    const currentMemory = memoryResults[memoryIndex];
+    const highestVotes = currentMemory?.results[0]?.vote_count ?? 0;
     const topPicks =
       highestVotes > 0
-        ? finalResults.filter((result) => result.vote_count === highestVotes)
+        ? currentMemory.results.filter((result) => result.vote_count === highestVotes)
         : [];
-    const topIds = new Set(topPicks.map((result) => result.nominee_id));
 
-    return (
-      <main className="flex h-svh min-h-[620px] flex-col overflow-hidden bg-[#100d1c] text-white">
-        <Header finished />
-
-        <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="pointer-events-none absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full bg-[#8b5cf6]/10 blur-[130px]" />
-          <div className="pointer-events-none absolute -bottom-48 -left-40 h-[500px] w-[500px] rounded-full bg-[#d7ff65]/[0.06] blur-[130px]" />
-
-          <div className="relative flex shrink-0 items-end justify-between gap-4 px-5 pb-5 pt-7 sm:px-9 sm:pt-9">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#d7ff65]">
-                The final verdict
-              </p>
-              <h1 className="mt-2 font-heading text-4xl font-black tracking-tight sm:text-6xl">
-                Game over<span className="text-[#d7ff65]">.</span>
-              </h1>
-            </div>
-
-            <div className="hidden text-right sm:block">
-              <p className="text-2xl font-black tabular-nums">
-                {questions.length}
-              </p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-                Rounds played
-              </p>
-            </div>
-          </div>
-
-          {finalResultsLoading ? (
-            <div className="relative grid flex-1 place-items-center text-sm text-white/50">
-              Loading the final verdict...
-            </div>
-          ) : finalResultsError ? (
-            <div className="relative grid flex-1 place-items-center px-6 text-center">
-              <div>
-                <p className="text-sm text-[#ff79c6]">{finalResultsError}</p>
-                <button
-                  onClick={loadFinalResults}
-                  className="mt-4 text-sm font-bold text-[#d7ff65] underline underline-offset-4"
-                >
-                  Try again
+    if (!showRecap) {
+      return (
+        <main className="relative flex min-h-[100svh] flex-col overflow-hidden bg-[#100d1c] text-white">
+          <Header finished />
+          <section className="relative flex flex-1 items-center justify-center overflow-hidden px-5 py-12 sm:px-8">
+            <div className="pointer-events-none absolute -left-32 top-1/4 h-96 w-96 rounded-full bg-[#8b5cf6]/15 blur-[130px]" />
+            <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-[#d7ff65]/[0.08] blur-[130px]" />
+<div className="n8-enter relative w-full overflow-hidden rounded-[2rem] border border-white/10 bg-[#191528] p-7 shadow-2xl shadow-black/20 sm:p-12">
+              <div className="n8-float pointer-events-none absolute -right-8 -top-12 select-none font-heading text-[190px] font-black leading-none text-white/[0.025] sm:text-[260px]">8</div>
+              <div className="relative">
+                <span className="n8-pop inline-flex rounded-full border border-[#d7ff65]/20 bg-[#d7ff65]/10 px-3 py-2 text-[9px] font-black uppercase tracking-[0.22em] text-[#d7ff65]">Game completed</span>
+                <p className="mt-9 text-[10px] font-black uppercase tracking-[0.3em] text-[#b69aff]">{room.group_name}</p>
+                <h1 className="mt-3 font-heading text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl">And that's<br />a wrap<span className="text-[#d7ff65]">.</span></h1>
+                <p className="mt-5 text-sm leading-7 text-white/55 sm:text-base">You lot are something else. Every question answered. Every opinion exposed. What a group.</p>
+                <div className="mt-9 grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.035] p-4 sm:p-5">
+                    <p className="font-heading text-3xl font-black tabular-nums text-white sm:text-4xl">{questions.length}</p>
+                    <p className="mt-1 text-[9px] font-black uppercase tracking-[0.16em] text-white/40">Questions answered</p>
+                  </div>
+                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.035] p-4 sm:p-5">
+                    <p className="font-heading text-3xl font-black tabular-nums text-white sm:text-4xl">{participants.length}</p>
+                    <p className="mt-1 text-[9px] font-black uppercase tracking-[0.16em] text-white/40">People involved</p>
+                  </div>
+                </div>
+                <button type="button" onClick={() => setShowRecap(true)} className="mt-8 flex w-full items-center justify-center gap-3 rounded-full bg-[#d7ff65] px-7 py-4 text-sm font-black text-[#100d1c] transition hover:scale-[1.02] active:scale-[0.98]">
+                  Relive the chaos <span aria-hidden="true">→</span>
                 </button>
+                <p className="mt-3 text-center text-[10px] text-white/30">Your results are waiting.</p>
               </div>
             </div>
-          ) : (
-            <div className="relative grid min-h-0 flex-1 gap-5 overflow-hidden px-5 pb-5 sm:px-9 lg:grid-cols-[0.9fr_1.1fr]">
-              {/* WINNER REVEAL */}
-              <section className="relative flex min-h-[250px] flex-col justify-between overflow-hidden rounded-[2rem] bg-[#d7ff65] p-7 text-[#100d1c] sm:p-9 lg:min-h-0">
-                <div className="pointer-events-none absolute -bottom-20 -right-10 rotate-12 select-none font-heading text-[240px] font-black leading-none text-black/[0.06]">
-                  1
-                </div>
+          </section>
+        </main>
+      );
+    }
 
-                <div className="relative flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-[0.22em]">
-                    {topPicks.length > 1
-                      ? "Joint top nominee"
-                      : topPicks.length === 1
-                        ? "Most nominated"
-                        : "The unexpected result"}
-                  </span>
+    return (
+      <main className="relative flex min-h-[100svh] flex-col overflow-x-clip bg-[#100d1c] text-white">
+        <Header finished />
+        <section className="relative flex flex-1 flex-col">
+          <div className="pointer-events-none absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full bg-[#8b5cf6]/10 blur-[130px]" />
+          <div className="pointer-events-none absolute -bottom-48 -left-40 h-[500px] w-[500px] rounded-full bg-[#d7ff65]/[0.06] blur-[130px]" />
+          <div className="relative flex items-center justify-between gap-4 px-5 pb-5 pt-7 sm:px-9 sm:pt-9">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#d7ff65]">Nomin8 memories</p>
+              <h1 className="mt-2 font-heading text-3xl font-black tracking-tight sm:text-5xl">The receipts<span className="text-[#d7ff65]">.</span></h1>
+            </div>
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-[10px] font-black uppercase tracking-wider text-white/55">{memoryResults.length ? `${memoryIndex + 1} / ${memoryResults.length}` : "Recap"}</span>
+          </div>
 
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-8 w-8"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                  >
-                    <path
-                      d="M12 3L14.8 8.6L21 9.5L16.5 13.9L17.6 20L12 17.1L6.4 20L7.5 13.9L3 9.5L9.2 8.6L12 3Z"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-
-                <div className="relative py-7">
-                  <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#100d1c]/55">
-                    {topPicks.length > 0
-                      ? "Congratulations?"
-                      : "Nobody made the list"}
-                  </p>
-
-                  {topPicks.length > 0 ? (
-                    <h2 className="break-words font-heading text-4xl font-black leading-[0.98] tracking-tight sm:text-5xl xl:text-6xl">
-                      {topPicks.map((item) => item.nominee_name).join(" & ")}
-                    </h2>
-                  ) : (
-                    <h2 className="font-heading text-5xl font-black leading-none sm:text-6xl">
-                      Not a
-                      <br />
-                      single vote.
-                    </h2>
-                  )}
-                </div>
-
-                <div className="relative flex items-end justify-between border-t border-[#100d1c]/15 pt-5">
+          {memoryLoading ? (
+            <div className="relative grid flex-1 place-items-center text-sm text-white/50">Gathering the receipts...</div>
+          ) : memoryError ? (
+            <div className="relative grid flex-1 place-items-center px-6 text-center">
+              <div>
+                <p className="text-sm text-[#ff79c6]">{memoryError}</p>
+                <button type="button" onClick={loadMemoryResults} className="mt-4 text-sm font-bold text-[#d7ff65] underline underline-offset-4">Try again</button>
+              </div>
+            </div>
+          ) : currentMemory ? (
+<div key={currentMemory.question_id} className="n8-enter relative mx-auto flex w-full flex-1 flex-col px-5 pb-7 sm:px-9">
+                <div className="grid flex-1 gap-5 lg:grid-cols-[0.85fr_1.15fr]">
+                <section className="flex flex-col justify-between rounded-[2rem] border border-white/10 bg-[#1b172b] p-6 sm:p-9">
                   <div>
-                    <p className="font-heading text-4xl font-black tabular-nums">
-                      {highestVotes}
-                    </p>
-                    <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-[#100d1c]/55">
-                      {highestVotes === 1 ? "Nomination" : "Nominations"}
-                    </p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#b69aff]">Question {String(currentMemory.question_order).padStart(2, "0")}</p>
+                    <h2 className="mt-7 font-heading text-3xl font-black leading-tight sm:text-4xl">{currentMemory.question_text}</h2>
                   </div>
-                  <span className="text-xs font-black uppercase tracking-wider">
-                    {topPicks.length > 1 ? "It's a tie" : "Final result"}
-                  </span>
-                </div>
-              </section>
+                  <p className="mt-8 border-t border-white/10 pt-5 text-xs text-white/35">{currentMemory.results.reduce((sum, item) => sum + item.vote_count, 0)} votes cast by the group</p>
+                </section>
 
-              {/* LEADERBOARD */}
-              <section className="flex min-h-0 flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-[#191528]">
-                <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-6 py-5 sm:px-7">
-                  <div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#8b5cf6]">
-                      The people have spoken
-                    </p>
-                    <h2 className="mt-1 font-heading text-2xl font-black">
-                      Leaderboard
-                    </h2>
+                <section className="flex flex-col rounded-[2rem] border border-white/10 bg-[#191528] p-5 sm:p-7">
+                  <div className="mb-5">
+                    <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#d7ff65]">The group has spoken</p>
+                    {topPicks.length > 0 ? (
+                      <>
+                        <h2 className="mt-2 break-words font-heading text-4xl font-black leading-tight sm:text-5xl">{topPicks.map((item) => item.nominee_name).join(" & ")}<span className="text-[#d7ff65]">.</span></h2>
+                        <p className="mt-2 text-xs text-white/45">{topPicks.length > 1 ? "It's a tie. The group couldn't choose." : "Apparently, the group has thoughts."}</p>
+                      </>
+                    ) : <h2 className="mt-2 font-heading text-3xl font-black">No votes this round.</h2>}
                   </div>
-                  <span className="text-xs font-bold text-white/35">
-                    {finalResults.length} players
-                  </span>
-                </div>
 
-                <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {finalResults.map((result, index) => {
-                      const isTop = topIds.has(result.nominee_id);
-
+<div className="n8-stagger grid gap-3 sm:grid-cols-2">                    {currentMemory.results.map((result) => {
+                      const isTop = result.vote_count > 0 && result.vote_count === highestVotes;
                       return (
-                        <div
-                          key={result.nominee_id}
-                          className={`relative overflow-hidden rounded-2xl border p-4 ${
-                            isTop
-                              ? "border-[#d7ff65]/35 bg-[#d7ff65]/[0.07]"
-                              : "border-white/[0.07] bg-white/[0.025]"
-                          }`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <span
-                              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-heading text-sm font-black ${
-                                isTop
-                                  ? "bg-[#d7ff65] text-[#100d1c]"
-                                  : "bg-white/[0.07] text-white/50"
-                              }`}
-                            >
-                              {String(index + 1).padStart(2, "0")}
-                            </span>
-
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-bold">
-                                {result.nominee_name}
-                              </p>
-                              <p className="mt-1 text-[10px] text-white/40">
-                                {result.vote_count}{" "}
-                                {result.vote_count === 1 ? "vote" : "votes"}
-                              </p>
-                            </div>
-
-                            <p className="font-heading text-xl font-black tabular-nums">
-                              {result.percentage}%
-                            </p>
+                        <div key={result.nominee_id} className={`rounded-2xl border p-4 ${isTop ? "border-[#d7ff65]/30 bg-[#d7ff65]/[0.07]" : "border-white/[0.07] bg-white/[0.025]"}`}>
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="min-w-0 truncate text-sm font-bold">{result.nominee_name}</p>
+                            <p className="shrink-0 font-heading text-xl font-black tabular-nums">{result.vote_count}</p>
                           </div>
-
-                          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
-                            <div
-                              className={`h-full rounded-full transition-all duration-700 ${
-                                isTop ? "bg-[#d7ff65]" : "bg-[#8b5cf6]"
-                              }`}
-                              style={{ width: `${result.percentage}%` }}
-                            />
+                          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+<div
+  className={`n8-bar h-full rounded-full ${isTop ? "bg-[#d7ff65]" : "bg-[#8b5cf6]"}`}
+  style={{ width: `${result.percentage}%` }}
+/>
                           </div>
+                          <p className="mt-2 text-[9px] font-bold uppercase tracking-wider text-white/35">{result.percentage}% of votes</p>
                         </div>
                       );
                     })}
                   </div>
-                </div>
-              </section>
-            </div>
-          )}
+                </section>
+              </div>
 
-          <div className="relative grid shrink-0 grid-cols-2 gap-3 border-t border-white/10 bg-[#100d1c]/80 px-5 py-4 sm:px-9">
-            <button
-              onClick={() =>
-                navigate("/create-room", {
-                  state: {
-                    groupName: room.group_name,
-                    displayName: currentParticipant?.display_name ?? "",
-                    participantLimit: room.participant_limit,
-                    questionCount: questions.length,
-                  },
-                })
-              }
-              className="rounded-full bg-[#d7ff65] px-5 py-3.5 text-sm font-black text-[#100d1c] transition hover:scale-[1.02]"
-            >
-              Play again <span className="ml-2">↗</span>
-            </button>
-            <button
-              onClick={() => navigate("/")}
-              className="rounded-full border border-white/15 bg-white/[0.04] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-white/10"
-            >
-              Back home
-            </button>
-          </div>
+              <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-5">
+                <button type="button" onClick={() => setMemoryIndex((index) => Math.max(0, index - 1))} disabled={memoryIndex === 0} className="rounded-full border border-white/15 bg-white/[0.04] px-5 py-3 text-xs font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-25">← Previous</button>
+                <span className="text-[9px] font-black uppercase tracking-[0.18em] text-white/30">{room.group_name}</span>
+                {memoryIndex < memoryResults.length - 1 ? (
+                  <button type="button" onClick={() => setMemoryIndex((index) => Math.min(memoryResults.length - 1, index + 1))} className="rounded-full bg-[#d7ff65] px-5 py-3 text-xs font-black text-[#100d1c] transition hover:scale-[1.02]">Next memory →</button>
+                ) : (
+                  <button type="button" onClick={() => navigate("/")} className="rounded-full bg-[#d7ff65] px-5 py-3 text-xs font-black text-[#100d1c] transition hover:scale-[1.02]">Finish recap →</button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="relative grid flex-1 place-items-center text-sm text-white/45">No results are available for this game yet.</div>
+          )}
         </section>
       </main>
     );
@@ -714,7 +669,7 @@ function Game() {
 
   // ACTIVE GAME
   return (
-    <main className="relative flex min-h-[100svh] flex-col overflow-x-hidden bg-[#100d1c] text-white">
+    <main className="relative flex min-h-[100svh] flex-col overflow-x-clip bg-[#100d1c] text-white">
       <div className="pointer-events-none absolute -right-40 -top-48 h-[550px] w-[550px] rounded-full bg-[#8b5cf6]/10 blur-[140px]" />
       <div className="pointer-events-none absolute -bottom-48 -left-40 h-[500px] w-[500px] rounded-full bg-[#d7ff65]/[0.045] blur-[140px]" />
 
@@ -760,7 +715,7 @@ function Game() {
       {/* MAIN STAGE */}
       <div className="relative z-10 grid flex-1 grid-cols-1 items-stretch gap-4 p-4 sm:gap-5 sm:p-6 lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.5fr)] lg:gap-6 lg:p-7 xl:gap-8 xl:p-9">
         {/* QUESTION STAGE */}
-        <section className="relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#1b172b] p-5 sm:p-7 lg:rounded-[2rem] lg:p-8 xl:p-10">
+        <section className="n8-enter relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#1b172b] p-5 sm:p-7 lg:rounded-[2rem] lg:p-8 xl:p-10">
           <div className="pointer-events-none absolute -right-12 -top-10 rotate-12 select-none font-heading text-[180px] font-black leading-none text-white/[0.025] sm:text-[230px] lg:bottom-0 lg:right-0 lg:top-auto lg:text-[280px]">
             ?
           </div>
@@ -851,7 +806,7 @@ function Game() {
         </section>
 
         {/* VOTING / RESULTS ARENA */}
-        <section className={`flex min-h-[440px] flex-col ${allVoted ? "overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#191528] lg:rounded-[2rem]" : "overflow-hidden"}`}>
+        <section className={`flex min-h-[440px] flex-col ${allVoted ? "rounded-[1.75rem] border border-white/10 bg-[#191528] lg:rounded-[2rem]" : ""}`}>
           {!allVoted ? (
             <div className="relative flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[1.75rem] bg-[#171222] lg:rounded-[2rem]">
               <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full bg-[#8b5cf6]/10 blur-[100px]" />
@@ -869,7 +824,7 @@ function Game() {
               </div>
 
               <div className="relative flex-1 px-4 pb-5 pt-2 sm:px-7 sm:pb-8 lg:px-10">
-                <div className={`grid grid-cols-2 content-start gap-2.5 sm:gap-4 ${participants.length <= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : participants.length <= 9 ? "sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" : "sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"}`}>
+                <div className={`n8-stagger grid grid-cols-2 content-start gap-2.5 sm:gap-4 ${participants.length <= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : participants.length <= 9 ? "sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" : "sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"}`}>
                   {participants.map((participant, index) => {
                     const isSelected = selectedId === participant.id;
                     const isMe = participant.user_id === currentUserId;
@@ -885,7 +840,7 @@ function Game() {
                     const c = colors[index % colors.length];
                     return (
                       <button key={participant.id} type="button" disabled={locked} aria-pressed={isSelected} onClick={() => handleVote(participant.id)}
-                        className={`group relative flex min-h-[118px] min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border px-2 py-4 text-center transition-all duration-300 motion-reduce:transition-none sm:min-h-[155px] sm:gap-3 sm:rounded-[1.5rem] sm:px-4 sm:py-5 ${isSelected ? "scale-[1.02] border-[#d7ff65] bg-[#343b20] ring-2 ring-[#d7ff65]/40" : `${c.surface} ${c.edge}`} ${locked ? "cursor-default" : "cursor-pointer hover:-translate-y-1 hover:scale-[1.02] hover:rotate-[-1deg] hover:border-white/50 hover:brightness-125 active:scale-95 motion-reduce:hover:translate-y-0 motion-reduce:hover:rotate-0"} ${locked && !isSelected ? "opacity-45" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d7ff65]`}>
+                        className={`group relative flex min-h-[118px] min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border px-2 py-4 text-center transition-all duration-300 ease-out motion-reduce:transition-none motion-reduce:transform-none sm:min-h-[155px] sm:gap-3 sm:rounded-[1.5rem] sm:px-4 sm:py-5 ${isSelected ? "scale-[1.02] border-[#d7ff65] bg-[#343b20] ring-2 ring-[#d7ff65]/40" : `${c.surface} ${c.edge}`} ${locked ? "cursor-default" : "cursor-pointer hover:-translate-y-1 hover:scale-[1.02] hover:rotate-[-1deg] hover:border-white/50 hover:brightness-125 active:scale-95 motion-reduce:hover:translate-y-0 motion-reduce:hover:rotate-0"} ${locked && !isSelected ? "opacity-45" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d7ff65]`}>
                         <span className={`absolute left-2 top-2 text-[10px] font-black sm:left-4 sm:top-4 ${isSelected ? "text-[#d7ff65]" : c.ink}`}>{String(index + 1).padStart(2, "0")}</span>
                         {isSelected && <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-[#d7ff65] text-[#171222] sm:right-4 sm:top-4"><svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m4 10 4 4 8-8"/></svg></span>}
                         <span className="relative mt-2 grid h-14 w-14 shrink-0 place-items-center sm:h-20 sm:w-20">
@@ -922,13 +877,13 @@ function Game() {
                 </div>
               </div>
 
-<div className="flex-1 p-4 sm:p-5">       
-           {results.length === 0 ? (
+              <div className="p-4 sm:p-6">
+                {results.length === 0 ? (
                   <div className="grid h-full min-h-32 place-items-center text-sm text-white/45">
                     Gathering the results...
                   </div>
                 ) : (
-                  <div className="grid content-start gap-3 sm:grid-cols-2">
+                  <div className="n8-stagger grid content-start gap-3 sm:grid-cols-2">
                     {results.map((result, index) => {
                       const isWinner =
                         result.vote_count > 0 &&
