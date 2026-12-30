@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
@@ -10,19 +9,21 @@ type HeaderProps = {
 function Header({ rightContent, className = "" }: HeaderProps) {
   return (
     <header
-      className={`relative z-20 flex w-full min-h-16 items-center justify-between border-b border-border px-5 sm:px-8 lg:px-12 xl:px-16 ${className}`}
+      className={`relative z-20 flex min-h-14 w-full shrink-0 items-center justify-between border-b border-border px-4 sm:min-h-16 sm:px-6 lg:px-10 ${className}`}
     >
       <Link
         to="/"
         aria-label="Nomin8 home"
-        className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-text"
+        className="font-heading text-xl font-bold tracking-tight text-text transition-opacity hover:opacity-80 sm:text-2xl"
       >
         nomin8<span className="text-primary">.</span>
       </Link>
 
-      <div className="flex items-center gap-3 sm:gap-5">
-        {rightContent}
-      </div>
+      {rightContent && (
+        <div className="flex items-center gap-2 sm:gap-4">
+          {rightContent}
+        </div>
+      )}
     </header>
   );
 }

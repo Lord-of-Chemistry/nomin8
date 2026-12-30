@@ -26,22 +26,17 @@ function CreateRoom() {
   const [groupName, setGroupName] = useState(
     previousGame?.groupName ?? ""
   );
-
   const [displayName, setDisplayName] = useState(
     previousGame?.displayName ?? ""
   );
-
   const [participantLimit, setParticipantLimit] = useState(
     previousGame?.participantLimit ?? 3
   );
-
   const [questionCount, setQuestionCount] = useState(
     previousGame?.questionCount ?? 20
   );
 
-  async function handleCreateRoom(
-    e: FormEvent<HTMLFormElement>
-  ) {
+  async function handleCreateRoom(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrorMessage("");
 
@@ -101,7 +96,7 @@ function CreateRoom() {
   const entrance = {
     hidden: {
       opacity: 0,
-      y: reduceMotion ? 0 : 25,
+      y: reduceMotion ? 0 : 18,
     },
     visible: {
       opacity: 1,
@@ -110,20 +105,17 @@ function CreateRoom() {
   };
 
   const selectClass =
-    "h-14 w-full rounded-xl border border-border bg-bg px-4 text-sm font-semibold text-text outline-none transition-colors focus:border-primary-light focus:ring-2 focus:ring-primary/20";
+    "h-12 w-full rounded-xl border border-border bg-bg px-4 text-sm font-semibold text-text outline-none transition-colors focus:border-primary-light focus:ring-2 focus:ring-primary/20";
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-bg text-text">
-
       {/* Atmosphere */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -left-40 top-20 h-[450px] w-[450px] rounded-full bg-primary/15 blur-[130px]" />
-
-        <div className="absolute -right-40 bottom-0 h-[500px] w-[500px] rounded-full bg-primary/15 blur-[140px]" />
-
+        <div className="absolute -left-40 top-20 h-96 w-96 rounded-full bg-primary/15 blur-[120px]" />
+        <div className="absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-primary/15 blur-[130px]" />
         <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-pop-pink/5 blur-[100px]" />
       </div>
 
@@ -131,16 +123,15 @@ function CreateRoom() {
         rightContent={
           <Link
             to="/"
-            className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-text-muted transition-colors hover:border-accent hover:text-accent sm:text-sm"
+            className="rounded-full border border-border px-3.5 py-2 text-xs font-semibold text-text-muted transition-colors hover:border-accent hover:text-accent sm:px-4 sm:text-sm"
           >
             ← Back home
           </Link>
         }
       />
 
-      <main className="relative z-10 flex flex-1 items-center px-6 py-14 sm:px-10 lg:px-16 xl:px-24">
-        <section className="grid w-full items-center gap-14 lg:grid-cols-[1fr_0.85fr] xl:gap-24">
-
+      <main className="relative z-10 flex flex-1 items-center px-5 py-10 sm:px-8 sm:py-12 lg:px-12 xl:px-20">
+        <section className="mx-auto grid w-full max-w-[1280px] items-center gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14 xl:gap-20">
           {/* LEFT SIDE */}
           <motion.div
             initial="hidden"
@@ -149,7 +140,7 @@ function CreateRoom() {
               hidden: {},
               visible: {
                 transition: {
-                  staggerChildren: reduceMotion ? 0 : 0.12,
+                  staggerChildren: reduceMotion ? 0 : 0.1,
                 },
               },
             }}
@@ -157,7 +148,7 @@ function CreateRoom() {
           >
             <motion.div
               variants={entrance}
-              className="inline-flex items-center gap-2 rounded-full border border-primary-light/25 bg-primary/10 px-4 py-2"
+              className="inline-flex items-center gap-2 rounded-full border border-primary-light/25 bg-primary/10 px-3.5 py-2"
             >
               <motion.span
                 animate={
@@ -168,21 +159,18 @@ function CreateRoom() {
                         opacity: [1, 0.5, 1],
                       }
                 }
-                transition={{
-                  duration: 2,
-                  repeat: Infinity,
-                }}
-                className="h-2 w-2 rounded-full bg-accent"
+                transition={{ duration: 2, repeat: Infinity }}
+                className="h-1.5 w-1.5 rounded-full bg-accent"
               />
 
-              <span className="text-[10px] font-bold tracking-[0.18em] text-primary-light sm:text-xs">
+              <span className="text-[9px] font-bold tracking-[0.16em] text-primary-light sm:text-[10px]">
                 THE BAD IDEA STARTS HERE.
               </span>
             </motion.div>
 
             <motion.h1
               variants={entrance}
-              className="mt-8 font-heading text-[clamp(3.4rem,7vw,7rem)] font-bold leading-[0.95] tracking-[-0.065em]"
+              className="mt-6 font-heading text-[2.8rem] font-bold leading-[0.98] tracking-[-0.06em] sm:text-5xl xl:text-[3.8rem]"
             >
               Bring your
               <br />
@@ -196,7 +184,7 @@ function CreateRoom() {
                   viewBox="0 0 450 25"
                   fill="none"
                   preserveAspectRatio="none"
-                  className="absolute -bottom-3 left-0 h-4 w-full overflow-visible"
+                  className="absolute -bottom-2 left-0 h-3.5 w-full overflow-visible"
                 >
                   <motion.path
                     d="M4 19C110 4 290 1 445 14"
@@ -218,7 +206,7 @@ function CreateRoom() {
 
             <motion.p
               variants={entrance}
-              className="mt-9 text-base leading-8 text-text-muted sm:text-lg"
+              className="mt-7 max-w-[420px] text-sm leading-7 text-text-muted sm:text-base"
             >
               One room. Your favourite people. Questionable
               decisions. Set things up and let the allegations
@@ -228,59 +216,47 @@ function CreateRoom() {
             {/* Live room preview */}
             <motion.div
               variants={entrance}
-              className="mt-10 rounded-2xl border border-border bg-surface-deep/80 p-5"
+              className="mt-8 rounded-2xl border border-border bg-surface-deep/80 p-4 sm:p-5"
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold tracking-widest text-text-subtle">
+                  <p className="text-[9px] font-bold tracking-[0.16em] text-text-subtle">
                     ROOM IN THE MAKING
                   </p>
 
-                  <p className="mt-2 truncate font-heading text-lg font-bold">
+                  <p className="mt-1.5 truncate font-heading text-base font-bold sm:text-lg">
                     {groupName.trim() || "The Usual Suspects"}
                   </p>
                 </div>
 
                 <motion.span
                   key={participantLimit}
-                  initial={
-                    reduceMotion
-                      ? {}
-                      : { scale: 0.7 }
-                  }
+                  initial={reduceMotion ? {} : { scale: 0.7 }}
                   animate={{ scale: 1 }}
-                  className="rounded-xl bg-primary/15 px-4 py-2 font-heading text-sm font-bold text-primary-light"
+                  className="shrink-0 rounded-lg bg-primary/15 px-3 py-2 font-heading text-xs font-bold text-primary-light"
                 >
                   {participantLimit} players
                 </motion.span>
               </div>
 
-              <div className="mt-5 flex items-center gap-2">
+              <div className="mt-4 flex items-center gap-2">
                 {Array.from(
-                  {
-                    length: Math.min(participantLimit, 8),
-                  },
+                  { length: Math.min(participantLimit, 8) },
                   (_, index) => (
                     <motion.div
                       key={index}
                       initial={
                         reduceMotion
                           ? {}
-                          : {
-                              opacity: 0,
-                              scale: 0,
-                            }
+                          : { opacity: 0, scale: 0 }
                       }
-                      animate={{
-                        opacity: 1,
-                        scale: 1,
-                      }}
+                      animate={{ opacity: 1, scale: 1 }}
                       transition={{
                         type: "spring",
                         stiffness: 250,
                         damping: 18,
                       }}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold ${
+                      className={`flex h-8 w-8 items-center justify-center rounded-full border text-[11px] font-bold ${
                         index === 0
                           ? "border-accent bg-accent text-bg"
                           : "border-border bg-surface text-text-muted"
@@ -300,7 +276,7 @@ function CreateRoom() {
                 )}
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs">
+              <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
                 <span className="text-text-muted">
                   Maximum question count
                 </span>
@@ -313,9 +289,9 @@ function CreateRoom() {
 
             <motion.div
               variants={entrance}
-              className="mt-7 inline-block -rotate-3 rounded-xl bg-pop-pink px-4 py-3 shadow-lg"
+              className="mt-5 inline-block -rotate-3 rounded-lg bg-pop-pink px-3.5 py-2.5 shadow-lg"
             >
-              <p className="font-heading text-sm font-bold text-bg">
+              <p className="font-heading text-xs font-bold text-bg">
                 YOUR ROOM. YOUR RULES.
               </p>
             </motion.div>
@@ -326,22 +302,14 @@ function CreateRoom() {
             initial={
               reduceMotion
                 ? { opacity: 0 }
-                : {
-                    opacity: 0,
-                    y: 35,
-                    rotate: 3,
-                  }
+                : { opacity: 0, y: 25, rotate: 2 }
             }
-            animate={{
-              opacity: 1,
-              y: 0,
-              rotate: 0,
-            }}
+            animate={{ opacity: 1, y: 0, rotate: 0 }}
             transition={{
               type: "spring",
               stiffness: 100,
               damping: 17,
-              delay: reduceMotion ? 0 : 0.2,
+              delay: reduceMotion ? 0 : 0.15,
             }}
             className="relative w-full"
           >
@@ -349,25 +317,21 @@ function CreateRoom() {
               animate={
                 reduceMotion
                   ? {}
-                  : {
-                      y: [0, -7, 0],
-                      rotate: [6, 9, 6],
-                    }
+                  : { y: [0, -5, 0], rotate: [5, 7, 5] }
               }
               transition={{
                 duration: 4,
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="absolute -right-3 -top-4 z-20 rounded-xl bg-primary px-4 py-2 shadow-xl sm:-right-5"
+              className="absolute -right-2 -top-3 z-20 rounded-lg bg-primary px-3 py-2 shadow-xl sm:-right-4"
             >
-              <span className="font-heading text-xs font-bold text-white">
+              <span className="font-heading text-[10px] font-bold text-white">
                 CHAOS LOADING...
               </span>
             </motion.div>
 
-            <div className="relative overflow-hidden rounded-[28px] border border-primary-light/25 bg-surface/95 p-6 shadow-2xl shadow-black/30 sm:p-8 lg:p-10">
-
+            <div className="relative overflow-hidden rounded-2xl border border-primary-light/25 bg-surface/95 p-5 shadow-2xl shadow-black/30 sm:rounded-[24px] sm:p-7 lg:p-8">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(139,92,246,0.15),transparent_45%)]"
@@ -375,28 +339,28 @@ function CreateRoom() {
 
               <div className="relative flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-bold tracking-[0.2em] text-primary-light">
+                  <p className="text-[9px] font-bold tracking-[0.18em] text-primary-light">
                     01 / THE SETUP
                   </p>
 
-                  <h2 className="mt-3 font-heading text-3xl font-bold">
+                  <h2 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
                     Room details
                     <span className="text-accent">.</span>
                   </h2>
 
-                  <p className="mt-2 text-sm leading-6 text-text-muted">
+                  <p className="mt-1.5 text-xs leading-5 text-text-muted sm:text-sm">
                     Give your little gathering a name.
                   </p>
                 </div>
 
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 font-heading text-xl font-bold text-primary-light">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 font-heading text-lg font-bold text-primary-light">
                   ✳
                 </div>
               </div>
 
               <form
                 onSubmit={handleCreateRoom}
-                className="relative mt-8 flex flex-col gap-6"
+                className="relative mt-6 flex flex-col gap-5"
               >
                 <Input
                   label="Group Name"
@@ -420,7 +384,7 @@ function CreateRoom() {
                 <div className="flex flex-col gap-2">
                   <label
                     htmlFor="participantLimit"
-                    className="text-sm font-semibold text-text-muted"
+                    className="text-xs font-semibold text-text-muted sm:text-sm"
                   >
                     Maximum participants
                   </label>
@@ -443,7 +407,7 @@ function CreateRoom() {
                     ))}
                   </select>
 
-                  <p className="text-xs leading-5 text-text-subtle">
+                  <p className="text-[11px] leading-5 text-text-subtle">
                     Includes you. Between 2 and 20 people.
                   </p>
                 </div>
@@ -451,17 +415,13 @@ function CreateRoom() {
                 {/* Questions */}
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-semibold text-text-muted">
+                    <label className="text-xs font-semibold text-text-muted sm:text-sm">
                       Number of questions
                     </label>
 
                     <motion.span
                       key={questionCount}
-                      initial={
-                        reduceMotion
-                          ? {}
-                          : { scale: 1.3 }
-                      }
+                      initial={reduceMotion ? {} : { scale: 1.3 }}
                       animate={{ scale: 1 }}
                       className="font-heading text-sm font-bold text-accent"
                     >
@@ -479,7 +439,7 @@ function CreateRoom() {
                         whileTap={
                           reduceMotion ? {} : { scale: 0.94 }
                         }
-                        className={`rounded-xl border px-2 py-3 font-heading text-sm font-bold transition-colors ${
+                        className={`rounded-lg border px-2 py-2.5 font-heading text-sm font-bold transition-colors ${
                           questionCount === count
                             ? "border-accent bg-accent text-bg"
                             : "border-border bg-bg text-text-muted hover:border-primary-light hover:text-text"
@@ -490,7 +450,7 @@ function CreateRoom() {
                     ))}
                   </div>
 
-                  <p className="text-xs leading-5 text-text-subtle">
+                  <p className="text-[11px] leading-5 text-text-subtle">
                     The maximum number of voting questions for
                     the original Nomin8 game.
                   </p>
@@ -505,7 +465,7 @@ function CreateRoom() {
                         : { opacity: 0, x: -8 }
                     }
                     animate={{ opacity: 1, x: 0 }}
-                    className="rounded-xl border border-error/25 bg-error/10 p-3 text-sm text-error"
+                    className="rounded-xl border border-error/25 bg-error/10 p-3 text-xs text-error sm:text-sm"
                   >
                     {errorMessage}
                   </motion.p>
@@ -515,16 +475,12 @@ function CreateRoom() {
                   type="submit"
                   disabled={loading}
                   whileHover={
-                    reduceMotion || loading
-                      ? {}
-                      : { y: -4 }
+                    reduceMotion || loading ? {} : { y: -3 }
                   }
                   whileTap={
-                    reduceMotion || loading
-                      ? {}
-                      : { scale: 0.97 }
+                    reduceMotion || loading ? {} : { scale: 0.97 }
                   }
-                  className="group flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-accent px-6 font-heading text-sm font-bold text-bg shadow-[0_8px_30px_rgba(215,255,101,0.15)] transition-shadow hover:shadow-[0_12px_40px_rgba(215,255,101,0.3)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="group flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-accent px-6 font-heading text-sm font-bold text-bg shadow-[0_8px_30px_rgba(215,255,101,0.15)] transition-shadow hover:shadow-[0_12px_40px_rgba(215,255,101,0.3)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loading ? (
                     <>
@@ -541,7 +497,7 @@ function CreateRoom() {
                   )}
                 </motion.button>
 
-                <p className="text-center text-[11px] text-text-subtle">
+                <p className="text-center text-[10px] text-text-subtle">
                   Every great story starts with a bad idea.
                 </p>
               </form>
