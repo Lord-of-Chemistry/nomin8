@@ -365,35 +365,38 @@ function Game() {
     setAdvancing(false);
   }
 
-  // Shared compact header.
+    // GAME HEADER
   const Header = ({ finished = false }: { finished?: boolean }) => (
-    <header className="relative z-20 flex h-[62px] shrink-0 items-center justify-between border-b border-border bg-bg/90 px-4 backdrop-blur-xl sm:px-7">
+    <header className="relative z-20 flex h-[72px] shrink-0 items-center justify-between border-b border-white/10 bg-[#100d1c] px-5 sm:px-8">
       <button
         onClick={() => navigate("/")}
-        className="font-heading text-xl font-black tracking-tight"
+        className="group flex items-center gap-2"
       >
-        nomin8<span className="text-primary">.</span>
+        <span className="font-heading text-2xl font-black tracking-tight text-white">
+          nomin8<span className="text-[#d7ff65]">.</span>
+        </span>
       </button>
 
-      <div className="min-w-0 text-center">
-        <p className="truncate text-xs font-semibold text-text-muted">
-          {room?.group_name}
-        </p>
-        <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-text-subtle">
-          {finished ? "Game complete" : "Live game"}
-        </p>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="hidden h-8 w-px bg-white/10 sm:block" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-white">
+            {room?.group_name}
+          </p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
+            {finished ? "Game complete" : "The voting room"}
+          </p>
+        </div>
       </div>
 
-      <div
-        className={`flex items-center gap-2 rounded-full border px-3 py-1.5 ${
-          finished
-            ? "border-accent/30 bg-accent/10 text-accent"
-            : "border-success/20 bg-success/5 text-success"
-        }`}
-      >
-        {!finished && <span className="h-1.5 w-1.5 rounded-full bg-success" />}
-        <span className="text-[9px] font-black tracking-widest">
-          {finished ? "FINISHED" : "LIVE"}
+      <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2">
+        <span
+          className={`h-2 w-2 rounded-full ${
+            finished ? "bg-[#d7ff65]" : "animate-pulse bg-[#d7ff65]"
+          }`}
+        />
+        <span className="text-[10px] font-black uppercase tracking-[0.16em] text-white/70">
+          {finished ? "Finished" : "Live"}
         </span>
       </div>
     </header>
@@ -401,10 +404,12 @@ function Game() {
 
   if (loading) {
     return (
-      <main className="grid min-h-[100svh] place-items-center bg-bg text-text">
+      <main className="grid min-h-[100svh] place-items-center bg-[#100d1c] text-white">
         <div className="text-center">
-          <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
-          <p className="text-sm font-semibold">Getting the group together...</p>
+          <div className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-[3px] border-white/10 border-t-[#d7ff65]" />
+          <p className="text-sm font-semibold text-white/70">
+            Getting the group together...
+          </p>
         </div>
       </main>
     );
@@ -412,13 +417,18 @@ function Game() {
 
   if (error && !room) {
     return (
-      <main className="grid min-h-[100svh] place-items-center bg-bg px-6 text-center text-text">
+      <main className="grid min-h-[100svh] place-items-center bg-[#100d1c] px-6 text-center text-white">
         <div>
-          <h1 className="font-heading text-3xl font-bold">Room unavailable.</h1>
-          <p className="mt-3 text-sm text-text-muted">{error}</p>
+          <p className="mb-3 text-xs font-black uppercase tracking-[0.25em] text-[#ff79c6]">
+            Something went wrong
+          </p>
+          <h1 className="font-heading text-4xl font-black">
+            Room unavailable.
+          </h1>
+          <p className="mt-3 text-sm text-white/50">{error}</p>
           <button
             onClick={() => navigate("/")}
-            className="mt-6 rounded-xl bg-primary px-6 py-3 font-bold text-white"
+            className="mt-7 rounded-full bg-[#d7ff65] px-7 py-3 font-bold text-[#100d1c] transition hover:scale-[1.03]"
           >
             Back home
           </button>
@@ -432,41 +442,48 @@ function Game() {
   // EXPIRED ROOM
   if (room.status === "expired") {
     return (
-      <main className="flex min-h-[100svh] flex-col bg-bg text-text">
+      <main className="flex min-h-[100svh] flex-col overflow-hidden bg-[#100d1c] text-white">
         <Header finished />
-        <section className="flex flex-1 items-center justify-center px-6 py-8">
-          <div className="w-full rounded-3xl border border-border bg-surface p-8 text-center">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-error/10 text-error">
-              <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none">
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="9"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                />
-                <path
-                  d="M12 7V12L15 14"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                />
-              </svg>
+
+        <section className="relative flex flex-1 items-center justify-center overflow-hidden px-6 py-12">
+          <div className="pointer-events-none absolute -left-24 top-1/4 h-80 w-80 rounded-full bg-[#ff79c6]/10 blur-[100px]" />
+          <div className="pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-[#8b5cf6]/15 blur-[120px]" />
+
+          <div className="relative w-full w-full overflow-hidden rounded-[2rem] border border-white/10 bg-[#191528]">
+            <div className="flex items-center justify-between border-b border-white/10 px-7 py-5">
+              <span className="text-xs font-black uppercase tracking-[0.2em] text-white/40">
+                Nomin8 · Room status
+              </span>
+              <span className="rounded-full bg-[#ff79c6]/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-[#ff79c6]">
+                Expired
+              </span>
             </div>
-            <p className="mt-5 text-[10px] font-black tracking-[0.25em] text-error">
-              ROOM EXPIRED
-            </p>
-            <h1 className="mt-2 font-heading text-3xl font-bold">Time's up.</h1>
-            <p className="mt-3 text-sm leading-relaxed text-text-muted">
-              This room expired after 30 minutes of inactivity. Start a new game
-              whenever you're ready.
-            </p>
-            <button
-              onClick={() => navigate("/")}
-              className="mt-7 w-full rounded-xl bg-primary px-5 py-3.5 font-bold text-white"
-            >
-              Back home
-            </button>
+
+            <div className="relative px-7 py-12 sm:px-12 sm:py-16">
+              <div className="pointer-events-none absolute right-8 top-8 rotate-12 text-[120px] font-black leading-none text-white/[0.025]">
+                00
+              </div>
+
+              <p className="text-xs font-black uppercase tracking-[0.3em] text-[#ff79c6]">
+                The clock ran out
+              </p>
+              <h1 className="mt-4 font-heading text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl">
+                This room
+                <br />
+                has closed<span className="text-[#ff79c6]">.</span>
+              </h1>
+              <p className="mt-6 w-full text-sm leading-7 text-white/50">
+                This room expired after 30 minutes of inactivity. The game is no
+                longer available, but you can always start another one.
+              </p>
+
+              <button
+                onClick={() => navigate("/")}
+                className="mt-9 rounded-full bg-[#d7ff65] px-8 py-4 text-sm font-black text-[#100d1c] transition hover:scale-[1.03]"
+              >
+                Back home <span className="ml-3">→</span>
+              </button>
+            </div>
           </div>
         </section>
       </main>
@@ -481,137 +498,191 @@ function Game() {
         ? finalResults.filter((result) => result.vote_count === highestVotes)
         : [];
     const topIds = new Set(topPicks.map((result) => result.nominee_id));
-    
+
     return (
-      <main className="flex h-svh min-h-140 flex-col overflow-hidden bg-bg text-text">
+      <main className="flex h-svh min-h-[620px] flex-col overflow-hidden bg-[#100d1c] text-white">
         <Header finished />
 
-        <section className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:p-5">
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="pointer-events-none absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full bg-[#8b5cf6]/10 blur-[130px]" />
+          <div className="pointer-events-none absolute -bottom-48 -left-40 h-[500px] w-[500px] rounded-full bg-[#d7ff65]/[0.06] blur-[130px]" />
+
+          <div className="relative flex shrink-0 items-end justify-between gap-4 px-5 pb-5 pt-7 sm:px-9 sm:pt-9">
             <div>
-              <p className="text-[9px] font-black tracking-[0.25em] text-accent">
-                FINAL VERDICT
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#d7ff65]">
+                The final verdict
               </p>
-              <h1 className="font-heading text-2xl font-black sm:text-3xl">
-                That's a wrap<span className="text-primary">.</span>
+              <h1 className="mt-2 font-heading text-4xl font-black tracking-tight sm:text-6xl">
+                Game over<span className="text-[#d7ff65]">.</span>
               </h1>
             </div>
-            <p className="text-xs text-text-muted">
-              {questions.length} rounds · {finalResults.length} players
-            </p>
+
+            <div className="hidden text-right sm:block">
+              <p className="text-2xl font-black tabular-nums">
+                {questions.length}
+              </p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+                Rounds played
+              </p>
+            </div>
           </div>
 
           {finalResultsLoading ? (
-            <div className="grid flex-1 place-items-center rounded-2xl border border-border bg-surface text-sm text-text-muted">
-              Loading final results...
+            <div className="relative grid flex-1 place-items-center text-sm text-white/50">
+              Loading the final verdict...
             </div>
           ) : finalResultsError ? (
-            <div className="grid flex-1 place-items-center rounded-2xl border border-border bg-surface p-6 text-center">
+            <div className="relative grid flex-1 place-items-center px-6 text-center">
               <div>
-                <p className="text-sm text-error">{finalResultsError}</p>
+                <p className="text-sm text-[#ff79c6]">{finalResultsError}</p>
                 <button
                   onClick={loadFinalResults}
-                  className="mt-3 text-sm font-bold text-primary"
+                  className="mt-4 text-sm font-bold text-[#d7ff65] underline underline-offset-4"
                 >
                   Try again
                 </button>
               </div>
             </div>
           ) : (
-            <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[0.8fr_1.2fr]">
-              <section className="flex min-h-[180px] flex-col items-center justify-center rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/10 to-surface p-5 text-center">
-                <p className="text-[9px] font-black tracking-[0.2em] text-accent">
-                  {topPicks.length > 1
-                    ? "JOINT MOST NOMINATED"
-                    : topPicks.length === 1
-                      ? "MOST NOMINATED"
-                      : "NO NOMINATIONS"}
-                </p>
+            <div className="relative grid min-h-0 flex-1 gap-5 overflow-hidden px-5 pb-5 sm:px-9 lg:grid-cols-[0.9fr_1.1fr]">
+              {/* WINNER REVEAL */}
+              <section className="relative flex min-h-[250px] flex-col justify-between overflow-hidden rounded-[2rem] bg-[#d7ff65] p-7 text-[#100d1c] sm:p-9 lg:min-h-0">
+                <div className="pointer-events-none absolute -bottom-20 -right-10 rotate-12 select-none font-heading text-[240px] font-black leading-none text-black/[0.06]">
+                  1
+                </div>
 
-                <div className="my-3 grid h-14 w-14 place-items-center rounded-2xl bg-accent/15 text-accent">
-                  <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none">
+                <div className="relative flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-[0.22em]">
+                    {topPicks.length > 1
+                      ? "Joint top nominee"
+                      : topPicks.length === 1
+                        ? "Most nominated"
+                        : "The unexpected result"}
+                  </span>
+
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-8 w-8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                  >
                     <path
                       d="M12 3L14.8 8.6L21 9.5L16.5 13.9L17.6 20L12 17.1L6.4 20L7.5 13.9L3 9.5L9.2 8.6L12 3Z"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
                       strokeLinejoin="round"
                     />
                   </svg>
                 </div>
 
-                {topPicks.length > 0 ? (
-                  <>
-                    <h2 className="font-heading text-2xl font-black leading-tight sm:text-3xl">
+                <div className="relative py-7">
+                  <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#100d1c]/55">
+                    {topPicks.length > 0
+                      ? "Congratulations?"
+                      : "Nobody made the list"}
+                  </p>
+
+                  {topPicks.length > 0 ? (
+                    <h2 className="break-words font-heading text-4xl font-black leading-[0.98] tracking-tight sm:text-5xl xl:text-6xl">
                       {topPicks.map((item) => item.nominee_name).join(" & ")}
                     </h2>
-                    <p className="mt-2 text-xs text-text-muted">
-                      {highestVotes}{" "}
-                      {highestVotes === 1 ? "nomination" : "nominations"}
+                  ) : (
+                    <h2 className="font-heading text-5xl font-black leading-none sm:text-6xl">
+                      Not a
+                      <br />
+                      single vote.
+                    </h2>
+                  )}
+                </div>
+
+                <div className="relative flex items-end justify-between border-t border-[#100d1c]/15 pt-5">
+                  <div>
+                    <p className="font-heading text-4xl font-black tabular-nums">
+                      {highestVotes}
                     </p>
-                  </>
-                ) : (
-                  <>
-                    <h2 className="font-heading text-2xl font-bold">Nobody?</h2>
-                    <p className="mt-2 text-xs text-text-muted">
-                      Not a single nomination.
+                    <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-[#100d1c]/55">
+                      {highestVotes === 1 ? "Nomination" : "Nominations"}
                     </p>
-                  </>
-                )}
+                  </div>
+                  <span className="text-xs font-black uppercase tracking-wider">
+                    {topPicks.length > 1 ? "It's a tie" : "Final result"}
+                  </span>
+                </div>
               </section>
 
-              <section className="flex min-h-0 flex-col rounded-2xl border border-border bg-surface p-4">
-                <div className="mb-3 flex shrink-0 items-center justify-between">
-                  <h2 className="font-heading text-lg font-bold">
-                    The leaderboard
-                  </h2>
-                  <span className="text-[10px] text-text-subtle">
-                    All nominations
+              {/* LEADERBOARD */}
+              <section className="flex min-h-0 flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-[#191528]">
+                <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-6 py-5 sm:px-7">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#8b5cf6]">
+                      The people have spoken
+                    </p>
+                    <h2 className="mt-1 font-heading text-2xl font-black">
+                      Leaderboard
+                    </h2>
+                  </div>
+                  <span className="text-xs font-bold text-white/35">
+                    {finalResults.length} players
                   </span>
                 </div>
 
-                <div className="grid min-h-0 content-start gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                  {finalResults.map((result, index) => {
-                    const isTop = topIds.has(result.nominee_id);
+                <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {finalResults.map((result, index) => {
+                      const isTop = topIds.has(result.nominee_id);
 
-                    return (
-                      <div
-                        key={result.nominee_id}
-                        className={`flex min-w-0 items-center gap-3 rounded-xl border p-3 ${
-                          isTop
-                            ? "border-accent/30 bg-accent/5"
-                            : "border-border bg-bg/60"
-                        }`}
-                      >
-                        <span
-                          className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold ${
+                      return (
+                        <div
+                          key={result.nominee_id}
+                          className={`relative overflow-hidden rounded-2xl border p-4 ${
                             isTop
-                              ? "bg-accent text-bg"
-                              : "bg-surface-hover text-text-muted"
+                              ? "border-[#d7ff65]/35 bg-[#d7ff65]/[0.07]"
+                              : "border-white/[0.07] bg-white/[0.025]"
                           }`}
                         >
-                          {index + 1}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-bold">
-                            {result.nominee_name}
-                          </p>
-                          <p className="mt-0.5 text-[10px] text-text-muted">
-                            {result.vote_count}{" "}
-                            {result.vote_count === 1 ? "vote" : "votes"}
-                          </p>
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-heading text-sm font-black ${
+                                isTop
+                                  ? "bg-[#d7ff65] text-[#100d1c]"
+                                  : "bg-white/[0.07] text-white/50"
+                              }`}
+                            >
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-bold">
+                                {result.nominee_name}
+                              </p>
+                              <p className="mt-1 text-[10px] text-white/40">
+                                {result.vote_count}{" "}
+                                {result.vote_count === 1 ? "vote" : "votes"}
+                              </p>
+                            </div>
+
+                            <p className="font-heading text-xl font-black tabular-nums">
+                              {result.percentage}%
+                            </p>
+                          </div>
+
+                          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className={`h-full rounded-full transition-all duration-700 ${
+                                isTop ? "bg-[#d7ff65]" : "bg-[#8b5cf6]"
+                              }`}
+                              style={{ width: `${result.percentage}%` }}
+                            />
+                          </div>
                         </div>
-                        <span className="text-sm font-bold tabular-nums">
-                          {result.percentage}%
-                        </span>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               </section>
             </div>
           )}
 
-          <div className="grid shrink-0 grid-cols-2 gap-2">
+          <div className="relative grid shrink-0 grid-cols-2 gap-3 border-t border-white/10 bg-[#100d1c]/80 px-5 py-4 sm:px-9">
             <button
               onClick={() =>
                 navigate("/create-room", {
@@ -623,13 +694,13 @@ function Game() {
                   },
                 })
               }
-              className="rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white transition hover:bg-primary-hover"
+              className="rounded-full bg-[#d7ff65] px-5 py-3.5 text-sm font-black text-[#100d1c] transition hover:scale-[1.02]"
             >
-              Play again
+              Play again <span className="ml-2">↗</span>
             </button>
             <button
               onClick={() => navigate("/")}
-              className="rounded-xl border border-border bg-surface px-4 py-3 text-sm font-bold transition hover:border-primary/50"
+              className="rounded-full border border-white/15 bg-white/[0.04] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-white/10"
             >
               Back home
             </button>
@@ -641,227 +712,223 @@ function Game() {
 
   if (!question) return null;
 
+  // ACTIVE GAME
   return (
-    <main className="relative flex h-[100svh] min-h-[580px] flex-col overflow-hidden bg-bg text-text">
-      <div className="pointer-events-none absolute -right-40 -top-40 h-96 w-96 rounded-full bg-primary/10 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-accent/5 blur-[120px]" />
+    <main className="relative flex min-h-[100svh] flex-col overflow-x-hidden bg-[#100d1c] text-white">
+      <div className="pointer-events-none absolute -right-40 -top-48 h-[550px] w-[550px] rounded-full bg-[#8b5cf6]/10 blur-[140px]" />
+      <div className="pointer-events-none absolute -bottom-48 -left-40 h-[500px] w-[500px] rounded-full bg-[#d7ff65]/[0.045] blur-[140px]" />
 
       <Header />
 
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 sm:gap-4 sm:p-4 lg:px-6 lg:py-4">
-        {/* TOP HUD */}
-        <section className="flex shrink-0 items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="mb-1.5 flex items-center justify-between gap-3">
-              <p className="text-[9px] font-black tracking-[0.2em] text-primary sm:text-[10px]">
-                ROUND {String(question.question_order).padStart(2, "0")}
-                <span className="ml-2 font-medium tracking-normal text-text-subtle">
-                  / {questions.length}
-                </span>
-              </p>
-              <p className="text-[10px] font-bold tabular-nums text-text-muted">
-                {Math.round(progress)}%
-              </p>
-            </div>
-            <div className="h-1 overflow-hidden rounded-full bg-surface-hover">
-              <div
-                className="h-full rounded-full bg-primary transition-all duration-500"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="hidden shrink-0 items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 sm:flex">
-            <span className="text-xs text-text-muted">Players</span>
-            <span className="text-sm font-bold tabular-nums">
-              {participants.length}
+      {/* ROUND STRIP */}
+      <div className="relative z-10 flex shrink-0 items-center justify-between gap-4 border-b border-white/[0.07] px-5 py-3 sm:px-8">
+        <div className="flex items-center gap-3">
+          <span className="font-heading text-sm font-black text-[#d7ff65]">
+            {String(question.question_order).padStart(2, "0")}
+            <span className="mx-1 text-white/25">/</span>
+            <span className="text-white/45">
+              {String(questions.length).padStart(2, "0")}
             </span>
+          </span>
+          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/10 sm:w-36">
+            <div
+              className="h-full rounded-full bg-[#d7ff65] transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
           </div>
-        </section>
+          <span className="hidden text-[10px] font-bold uppercase tracking-widest text-white/35 sm:block">
+            Round progress
+          </span>
+        </div>
 
-        {/* QUESTION AND VOTE STATUS */}
-        <section className="grid shrink-0 gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
-          <div className="relative flex min-h-32.65 flex-col justify-center overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-surface to-surface px-5 py-5 sm:min-h-[165px] sm:px-7">
-            <div className="pointer-events-none absolute -right-12 -top-20 h-48 w-48 rounded-full bg-primary/15 blur-3xl" />
+        <div className="flex items-center gap-2 text-xs font-semibold text-white/50">
+          <svg
+            viewBox="0 0 24 24"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          >
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3 20V18C3 15.8 4.8 14 7 14H11C13.2 14 15 15.8 15 18V20" />
+            <path d="M16 5.2C17.7 5.8 19 7.1 19 9C19 10.9 17.7 12.2 16 12.8M18 14.5C19.8 15.2 21 16.8 21 19V20" />
+          </svg>
+          {participants.length} players
+        </div>
+      </div>
 
-            <div className="relative mb-2 flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              <p className="text-[9px] font-black tracking-[0.2em] text-primary-light">
-                THE QUESTION
+      {/* MAIN STAGE */}
+      <div className="relative z-10 grid flex-1 grid-cols-1 items-stretch gap-4 p-4 sm:gap-5 sm:p-6 lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.5fr)] lg:gap-6 lg:p-7 xl:gap-8 xl:p-9">
+        {/* QUESTION STAGE */}
+        <section className="relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#1b172b] p-5 sm:p-7 lg:rounded-[2rem] lg:p-8 xl:p-10">
+          <div className="pointer-events-none absolute -right-12 -top-10 rotate-12 select-none font-heading text-[180px] font-black leading-none text-white/[0.025] sm:text-[230px] lg:bottom-0 lg:right-0 lg:top-auto lg:text-[280px]">
+            ?
+          </div>
+
+          <div className="relative flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.28em] text-[#d7ff65]">
+                The question
+              </p>
+              <p className="mt-1 text-xs font-medium text-white/35">
+                Round {question.question_order}
               </p>
             </div>
 
-            <h1 className="relative font-heading text-xl font-black leading-tight sm:text-2xl lg:text-3xl xl:text-4xl">
+            <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04]">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5 text-[#d7ff65]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              >
+                <path
+                  d="M9.5 9C9.5 7.6 10.6 6.5 12 6.5C13.4 6.5 14.5 7.6 14.5 9C14.5 10.5 12 11 12 13"
+                  strokeLinecap="round"
+                />
+                <circle cx="12" cy="17" r=".8" fill="currentColor" />
+                <circle cx="12" cy="12" r="9" />
+              </svg>
+            </div>
+          </div>
+
+          <div className="relative py-5 lg:py-10">
+            <div className="mb-4 h-1 w-12 rounded-full bg-[#d7ff65]" />
+            <h1 className="font-heading text-2xl font-black leading-[1.12] tracking-tight sm:text-3xl md:text-4xl lg:text-4xl xl:text-5xl">
               {question.question_text}
             </h1>
           </div>
 
-          <aside className="flex items-center gap-4 rounded-2xl border border-border bg-surface px-4 py-3 lg:flex-col lg:items-stretch lg:justify-center lg:px-5">
-            <div className="min-w-0 flex-1 lg:flex-none">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[9px] font-black tracking-[0.18em] text-text-subtle">
-                  VOTES SUBMITTED
-                </p>
-                <p className="font-heading text-xl font-black tabular-nums text-accent">
-                  {voteCount}
-                  <span className="text-xs text-text-subtle">
-                    /{participants.length}
-                  </span>
-                </p>
-              </div>
-
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-hover">
-                <div
-                  className="h-full rounded-full bg-accent transition-all duration-500"
-                  style={{ width: `${progressWidth}%` }}
-                />
-              </div>
+          <div className="relative flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-5">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/35">
+                Votes in
+              </p>
+              <p className="mt-1 font-heading text-3xl font-black tabular-nums sm:text-4xl">
+                {voteCount}
+                <span className="ml-1 text-lg text-white/30">
+                  / {participants.length}
+                </span>
+              </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 lg:mt-2">
-              <div className="flex -space-x-1.5">
-                {participants.slice(0, 5).map((participant) => (
+            <div className="flex items-center">
+              <div className="flex -space-x-2">
+                {participants.slice(0, 6).map((participant, index) => (
                   <span
                     key={participant.id}
                     title={participant.display_name}
-                    className="grid h-7 w-7 place-items-center rounded-lg border-2 border-surface bg-surface-hover text-[9px] font-bold text-text-muted"
+                    className={`grid h-8 w-8 place-items-center rounded-full border-[3px] border-[#1b172b] text-[10px] font-black text-[#100d1c] ${
+                      [
+                        "bg-[#d7ff65]",
+                        "bg-[#ff79c6]",
+                        "bg-[#75a7ff]",
+                        "bg-[#ffad70]",
+                        "bg-[#b69aff]",
+                        "bg-[#8be0c3]",
+                      ][index % 6]
+                    }`}
                   >
                     {participant.display_name.charAt(0).toUpperCase()}
                   </span>
                 ))}
               </div>
-              {participants.length > 5 && (
-                <span className="text-[9px] text-text-subtle">
-                  +{participants.length - 5}
+              {participants.length > 6 && (
+                <span className="ml-2 text-[10px] font-bold text-white/40">
+                  +{participants.length - 6}
                 </span>
               )}
             </div>
-          </aside>
+          </div>
+
+          <div className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-[#d7ff65] transition-all duration-700"
+              style={{ width: `${progressWidth}%` }}
+            />
+          </div>
         </section>
 
-        {/* MAIN GAME AREA */}
-        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface/70">
+        {/* VOTING / RESULTS ARENA */}
+        <section className={`flex min-h-[440px] flex-col ${allVoted ? "overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#191528] lg:rounded-[2rem]" : "overflow-hidden"}`}>
           {!allVoted ? (
-            <>
-              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+            <div className="relative flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[1.75rem] bg-[#171222] lg:rounded-[2rem]">
+              <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full bg-[#8b5cf6]/10 blur-[100px]" />
+              <div className="relative flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-5 sm:px-7 sm:pb-5 sm:pt-7 lg:px-10">
                 <div className="min-w-0">
-                  <h2 className="font-heading text-sm font-bold sm:text-base">
-                    {submitted ? "Vote submitted" : "Choose your nominee"}
+                  <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#b69aff]">The group decides</p>
+                  <h2 className="mt-1 font-heading text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-4xl">
+                    {submitted ? "The suspense is real." : "Who are you picking?"}
                   </h2>
-                  <p className="mt-0.5 text-[10px] text-text-muted sm:text-xs">
-                    {submitted
-                      ? "Your choice is locked. Waiting for everyone else."
-                      : "Select a player to cast your vote."}
+                  <p className="mt-2 text-xs text-white/45 sm:text-sm" role="status">
+                    {submitted ? "Vote locked. Waiting on the group…" : submitting ? "Locking in your choice…" : "One tap. One vote."}
                   </p>
                 </div>
-
-                <span className="shrink-0 rounded-full border border-border bg-bg px-3 py-1.5 text-[9px] font-bold text-text-muted">
-                  {participants.length} PLAYERS
-                </span>
+                <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-bold text-white/50 sm:text-xs">{participants.length} players</span>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-                  {participants.map((participant) => {
+              <div className="relative flex-1 px-4 pb-5 pt-2 sm:px-7 sm:pb-8 lg:px-10">
+                <div className={`grid grid-cols-2 content-start gap-2.5 sm:gap-4 ${participants.length <= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : participants.length <= 9 ? "sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" : "sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"}`}>
+                  {participants.map((participant, index) => {
                     const isSelected = selectedId === participant.id;
                     const isMe = participant.user_id === currentUserId;
-
+                    const locked = submitted || submitting;
+                    const colors = [
+                      { ink: "text-[#b69aff]", avatar: "bg-[#ae92ff]", surface: "bg-[#30234d]/70", edge: "border-[#ae92ff]/25" },
+                      { ink: "text-[#f78bc8]", avatar: "bg-[#f78bc8]", surface: "bg-[#402338]/70", edge: "border-[#f78bc8]/25" },
+                      { ink: "text-[#75a7ff]", avatar: "bg-[#75a7ff]", surface: "bg-[#223452]/70", edge: "border-[#75a7ff]/25" },
+                      { ink: "text-[#ffad70]", avatar: "bg-[#ffad70]", surface: "bg-[#422c25]/70", edge: "border-[#ffad70]/25" },
+                      { ink: "text-[#8be0c3]", avatar: "bg-[#8be0c3]", surface: "bg-[#203d39]/70", edge: "border-[#8be0c3]/25" },
+                      { ink: "text-[#d7ff65]", avatar: "bg-[#d7ff65]", surface: "bg-[#343b20]/70", edge: "border-[#d7ff65]/25" },
+                    ];
+                    const c = colors[index % colors.length];
                     return (
-                      <button
-                        key={participant.id}
-                        type="button"
-                        disabled={submitted || submitting}
-                        onClick={() => handleVote(participant.id)}
-                        className={`group relative flex min-h-[76px] items-center gap-3 rounded-xl border px-3 py-2 text-left transition-all duration-150 sm:min-h-[84px] ${
-                          isSelected
-                            ? "border-accent bg-accent/10 ring-1 ring-accent/30"
-                            : "border-border bg-bg/70 hover:border-primary/60 hover:bg-primary/5"
-                        } ${
-                          submitted || submitting
-                            ? "cursor-not-allowed"
-                            : "cursor-pointer"
-                        }`}
-                      >
-                        <span
-                          className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-heading text-sm font-black transition-colors ${
-                            isSelected
-                              ? "bg-accent text-bg"
-                              : "bg-surface-hover text-primary group-hover:bg-primary/15"
-                          }`}
-                        >
-                          {participant.display_name.charAt(0).toUpperCase()}
+                      <button key={participant.id} type="button" disabled={locked} aria-pressed={isSelected} onClick={() => handleVote(participant.id)}
+                        className={`group relative flex min-h-[118px] min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border px-2 py-4 text-center transition-all duration-300 motion-reduce:transition-none sm:min-h-[155px] sm:gap-3 sm:rounded-[1.5rem] sm:px-4 sm:py-5 ${isSelected ? "scale-[1.02] border-[#d7ff65] bg-[#343b20] ring-2 ring-[#d7ff65]/40" : `${c.surface} ${c.edge}`} ${locked ? "cursor-default" : "cursor-pointer hover:-translate-y-1 hover:scale-[1.02] hover:rotate-[-1deg] hover:border-white/50 hover:brightness-125 active:scale-95 motion-reduce:hover:translate-y-0 motion-reduce:hover:rotate-0"} ${locked && !isSelected ? "opacity-45" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d7ff65]`}>
+                        <span className={`absolute left-2 top-2 text-[10px] font-black sm:left-4 sm:top-4 ${isSelected ? "text-[#d7ff65]" : c.ink}`}>{String(index + 1).padStart(2, "0")}</span>
+                        {isSelected && <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-[#d7ff65] text-[#171222] sm:right-4 sm:top-4"><svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m4 10 4 4 8-8"/></svg></span>}
+                        <span className="relative mt-2 grid h-14 w-14 shrink-0 place-items-center sm:h-20 sm:w-20">
+                          <span aria-hidden="true" className={`absolute inset-0 rounded-full border border-dashed opacity-40 ${isSelected ? "border-[#d7ff65]" : c.edge}`} />
+                          <span aria-hidden="true" className={`absolute h-10 w-10 rounded-full sm:h-14 sm:w-14 ${isSelected ? "bg-[#d7ff65]" : c.avatar}`} />
+                          <span className="relative text-xl font-black text-[#171222] transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none sm:text-3xl">{participant.display_name.trim().charAt(0).toUpperCase() || "?"}</span>
                         </span>
-
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-bold sm:text-sm">
-                            {participant.display_name}
-                          </span>
-                          {isMe && (
-                            <span className="mt-1 block text-[9px] font-black tracking-wider text-primary">
-                              YOU
-                            </span>
-                          )}
-                        </span>
-
-                        {isSelected && (
-                          <svg
-                            viewBox="0 0 20 20"
-                            className="h-4 w-4 shrink-0 text-accent"
-                            fill="none"
-                          >
-                            <path
-                              d="M4 10L8 14L16 6"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        )}
+                        <span className="w-full min-w-0 break-words text-sm font-black leading-tight text-white sm:text-base">{participant.display_name}</span>
+                        {isMe && <span className="text-[9px] font-bold uppercase tracking-widest text-white/45">You</span>}
                       </button>
                     );
                   })}
                 </div>
               </div>
-
-              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-4 py-2.5 sm:px-5">
-                <p className="text-[10px] text-text-subtle">
-                  {submitted
-                    ? "Your vote cannot be changed."
-                    : "Votes remain private until everyone has voted."}
-                </p>
-                <span
-                  className={`text-[10px] font-bold ${
-                    submitted ? "text-success" : "text-text-muted"
-                  }`}
-                >
-                  {submitted ? "VOTE LOCKED" : "AWAITING YOUR VOTE"}
-                </span>
+              <div className="relative flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-4 py-3 sm:px-7 lg:px-10">
+                <p className="text-[11px] text-white/40 sm:text-xs">{submitted ? "Your vote is locked until the next round." : "Votes stay private until everyone has voted."}</p>
+                <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-[#d7ff65]"><span className={`h-1.5 w-1.5 rounded-full bg-[#d7ff65] ${submitted && !allVoted ? "animate-pulse motion-reduce:animate-none" : ""}`}/>{submitted ? "Waiting on the group" : "Live voting"}</span>
               </div>
-            </>
+            </div>
           ) : (
             <>
-              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+              <div className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-7 sm:py-5">
                 <div>
-                  <p className="text-[9px] font-black tracking-[0.2em] text-accent">
-                    ROUND RESULTS
+                  <p className="text-[10px] font-black uppercase tracking-[0.24em] text-[#d7ff65]">
+                    The votes are in
                   </p>
-                  <h2 className="mt-0.5 font-heading text-base font-bold sm:text-lg">
-                    The group has spoken.
+                  <h2 className="mt-1 font-heading text-xl font-black sm:text-2xl">
+                    Here's what happened.
                   </h2>
                 </div>
-                <span className="rounded-full bg-accent/10 px-3 py-1.5 text-[9px] font-black text-accent">
-                  ALL VOTED
-                </span>
+
+                <div className="rounded-full bg-[#d7ff65]/10 px-3 py-2 text-[9px] font-black uppercase tracking-wider text-[#d7ff65]">
+                  Round revealed
+                </div>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
-                {results.length === 0 ? (
-                  <div className="grid h-full min-h-28 place-items-center text-xs text-text-muted">
-                    Loading the results...
+<div className="flex-1 p-4 sm:p-5">       
+           {results.length === 0 ? (
+                  <div className="grid h-full min-h-32 place-items-center text-sm text-white/45">
+                    Gathering the results...
                   </div>
                 ) : (
-                  <div className="grid content-start gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid content-start gap-3 sm:grid-cols-2">
                     {results.map((result, index) => {
                       const isWinner =
                         result.vote_count > 0 &&
@@ -870,46 +937,54 @@ function Game() {
                       return (
                         <div
                           key={result.nominee_id}
-                          className={`rounded-xl border p-3 ${
+                          className={`relative overflow-hidden rounded-2xl border p-4 sm:p-5 ${
                             isWinner
-                              ? "border-accent/30 bg-accent/5"
-                              : "border-border bg-bg/60"
+                              ? "border-[#d7ff65]/30 bg-[#d7ff65]/[0.07]"
+                              : "border-white/[0.08] bg-white/[0.025]"
                           }`}
                         >
-                          <div className="flex items-center gap-3">
-                            <span
-                              className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-xs font-black ${
-                                isWinner
-                                  ? "bg-accent text-bg"
-                                  : "bg-surface-hover text-text-muted"
-                              }`}
-                            >
-                              {isWinner ? "★" : index + 1}
-                            </span>
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span
+                                className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-heading text-sm font-black ${
+                                  isWinner
+                                    ? "bg-[#d7ff65] text-[#100d1c]"
+                                    : "bg-white/[0.07] text-white/50"
+                                }`}
+                              >
+                                {isWinner ? "★" : String(index + 1)}
+                              </span>
 
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-bold">
-                                {result.nominee_name}
-                              </p>
-                              <p className="mt-0.5 text-[10px] text-text-muted">
-                                {result.vote_count}{" "}
-                                {result.vote_count === 1 ? "vote" : "votes"}
-                              </p>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-bold">
+                                  {result.nominee_name}
+                                </p>
+                                <p className="mt-1 text-[10px] text-white/40">
+                                  {result.vote_count}{" "}
+                                  {result.vote_count === 1 ? "vote" : "votes"}
+                                </p>
+                              </div>
                             </div>
 
-                            <p className="text-sm font-black tabular-nums">
+                            <p className="font-heading text-2xl font-black tabular-nums">
                               {result.percentage}%
                             </p>
                           </div>
 
-                          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                          <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
                             <div
-                              className={`h-full rounded-full transition-all duration-500 ${
-                                isWinner ? "bg-accent" : "bg-primary/60"
+                              className={`h-full rounded-full transition-all duration-700 ${
+                                isWinner ? "bg-[#d7ff65]" : "bg-[#8b5cf6]"
                               }`}
                               style={{ width: `${result.percentage}%` }}
                             />
                           </div>
+
+                          {isWinner && (
+                            <p className="mt-3 text-[9px] font-black uppercase tracking-[0.2em] text-[#d7ff65]">
+                              Top nominee
+                            </p>
+                          )}
                         </div>
                       );
                     })}
@@ -917,19 +992,19 @@ function Game() {
                 )}
               </div>
 
-              <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold">
+              <div className="flex shrink-0 flex-col gap-4 border-t border-white/10 bg-[#151222] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+                <div>
+                  <p className="text-sm font-bold">
                     {isAdmin
                       ? question.question_order === questions.length
                         ? "That's the final round."
-                        : "Ready for the next round?"
+                        : "Ready for another one?"
                       : "Waiting for the host."}
                   </p>
-                  <p className="mt-0.5 text-[10px] text-text-muted">
+                  <p className="mt-1 text-[10px] text-white/40">
                     {isAdmin
-                      ? "You control when everyone moves on."
-                      : "The admin will move everyone forward."}
+                      ? "Move the whole group forward when you're ready."
+                      : "The next round starts when the host advances."}
                   </p>
                 </div>
 
@@ -937,34 +1012,41 @@ function Game() {
                   <button
                     onClick={handleAdvance}
                     disabled={advancing || results.length === 0}
-                    className="shrink-0 rounded-xl bg-primary px-6 py-3 text-xs font-bold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+                    className="shrink-0 rounded-full bg-[#d7ff65] px-7 py-3.5 text-xs font-black text-[#100d1c] transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {advancing
                       ? "Moving everyone..."
                       : question.question_order === questions.length
                         ? "Finish game"
-                        : "Next question"}
-                    {!advancing && <span className="ml-2">→</span>}
+                        : "Next round"}
+                    {!advancing && <span className="ml-3">→</span>}
                   </button>
                 ) : (
-                  <span className="shrink-0 rounded-xl border border-border px-4 py-2.5 text-[10px] font-bold text-text-muted">
-                    ADMIN CONTROLLED
+                  <span className="shrink-0 rounded-full border border-white/10 px-5 py-3 text-[9px] font-black uppercase tracking-widest text-white/35">
+                    Host controls next round
                   </span>
                 )}
               </div>
             </>
           )}
         </section>
-
-        {error && (
-          <div
-            role="alert"
-            className="shrink-0 rounded-xl border border-error/20 bg-error/5 px-4 py-2 text-xs text-error"
-          >
-            {error}
-          </div>
-        )}
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-t border-[#ff79c6]/20 bg-[#ff79c6]/10 px-5 py-3 text-xs text-[#ff9bd5] sm:px-8"
+        >
+          <span>{error}</span>
+          <button
+            onClick={() => setError("")}
+            className="font-black text-white/60 hover:text-white"
+            aria-label="Dismiss error"
+          >
+            ✕
+          </button>
+        </div>
+      )}
     </main>
   );
 }

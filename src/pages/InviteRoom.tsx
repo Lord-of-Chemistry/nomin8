@@ -314,7 +314,7 @@ function InviteRoom() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="max-w-md text-center"
+            className="text-center"
           >
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-error/20 bg-error/10">
               <svg
@@ -362,7 +362,7 @@ function InviteRoom() {
         <Header />
 
         <main className="flex flex-1 items-center justify-center px-5 py-16">
-          <div className="max-w-md text-center">
+          <div className="text-center">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-error">
               Error
             </p>
@@ -434,7 +434,7 @@ function InviteRoom() {
           variants={pageVariants}
           initial="hidden"
           animate="visible"
-          className="mx-auto grid w-full max-w-[1440px] items-center gap-14 lg:grid-cols-[1fr_0.9fr] lg:gap-20"
+          className="mx-auto grid w-full items-center gap-14 lg:grid-cols-[1fr_0.9fr] lg:gap-20"
         >
           {/* Introduction */}
           <motion.section variants={itemVariants} className="relative">
@@ -449,7 +449,7 @@ function InviteRoom() {
               </span>
             </div>
 
-            <h1 className="mt-8 max-w-2xl font-heading text-5xl font-bold leading-[1.08] tracking-tight text-text sm:text-6xl xl:text-7xl">
+            <h1 className="mt-8 font-heading text-5xl font-bold leading-[1.08] tracking-tight text-text sm:text-6xl xl:text-7xl">
               Invite your
               <br />
               friends.
@@ -472,13 +472,13 @@ function InviteRoom() {
               </span>
             </h1>
 
-            <p className="mt-8 max-w-lg text-base leading-relaxed text-text-muted sm:text-lg">
+            <p className="mt-8 text-base leading-relaxed text-text-muted sm:text-lg">
               Share your room link or code. Once everyone has joined, you can
               move on to the game.
             </p>
 
             {/* Abstract illustration */}
-            <div className="relative mt-14 hidden h-48 max-w-lg sm:block">
+            <div className="relative mt-14 hidden h-48 sm:block">
               <svg
                 viewBox="0 0 460 190"
                 className="h-full w-full overflow-visible"
