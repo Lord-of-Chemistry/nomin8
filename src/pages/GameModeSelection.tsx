@@ -1,9 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
-import { supabase, ensureAuthenticated } from "../lib/supabase";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
+import {
+  useNavigate,
+  useParams,
+} from "react-router-dom";
+
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "motion/react";
+
+import {
+  supabase,
+  ensureAuthenticated,
+} from "../lib/supabase";
+
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+
+type GameMode = "nomin8" | "impostor";
 
 type Room = {
   id: string;
@@ -14,219 +36,622 @@ type Room = {
 
 const GAME_MODES = [
   {
-    id: "nomin8",
-    name: "NOMIN8",
-    category: "The original",
+    id: "nomin8" as const,
+    name: "Nomin8",
+    category: "THE ORIGINAL",
+    label: "VOTING",
     description:
-      "Find out what your friends really think. Who's most likely to do absolutely anything?",
+      "Vote on who's most likely to do something. Find out what your friends really think.",
     players: "2–20 players",
-    accent: "purple",
+    minimum: 2,
+    number: "01",
   },
   {
-    id: "impostor",
-    name: "THE IMPOSTOR",
-    category: "A game of deception",
+    id: "impostor" as const,
+    name: "The Impostor",
+    category: "GUESSING GAME",
+    label: "BLUFFING",
     description:
-      "One person doesn't know the secret word. Give clues, find the outsider, and keep your cover.",
+      "Everyone gets the same secret word except one player. Give clues and work out who's bluffing.",
     players: "3–20 players",
-    accent: "lime",
+    minimum: 3,
+    number: "02",
   },
 ];
 
-function Nomin8Artwork() {
+function Arrow() {
   return (
     <svg
-      viewBox="0 0 300 230"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+      aria-hidden="true"
+    >
+      <path d="M5 12H19M12 5L19 12L12 19" />
+    </svg>
+  );
+}
+function Nomin8Artwork() {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <svg
+      viewBox="0 0 320 180"
       fill="none"
       className="h-full w-full"
       aria-hidden="true"
     >
-      <circle cx="150" cy="115" r="91" fill="#8B5CF6" opacity=".08" />
       <circle
-        cx="150"
-        cy="115"
-        r="73"
-        stroke="#A78BFA"
-        strokeWidth="1.5"
-        strokeDasharray="5 7"
-        opacity=".45"
-      />
-
-      <rect
-        x="84"
-        y="64"
-        width="132"
-        height="104"
-        rx="22"
+        cx="160"
+        cy="90"
+        r="70"
         fill="#8B5CF6"
-        fillOpacity=".16"
-        stroke="#A78BFA"
-        strokeOpacity=".7"
-        strokeWidth="1.5"
+        fillOpacity=".07"
       />
 
-      <path
-        d="M112 111C112 94 128 81 150 81C172 81 188 94 188 111C188 128 172 141 150 141C128 141 112 128 112 111Z"
-        stroke="#C4B5FD"
-        strokeWidth="3"
-      />
-      <circle cx="133" cy="109" r="7" fill="#D7FF65" />
-      <circle cx="167" cy="109" r="7" fill="#D7FF65" />
-      <path
-        d="M137 125C145 133 155 133 163 125"
-        stroke="#C4B5FD"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
+      <motion.g
+        animate={
+          reduceMotion
+            ? {}
+            : { rotate: 360 }
+        }
+        transition={{
+          duration: 35,
+          repeat: Infinity,
+          ease: "linear",
+        }}
+        style={{ transformOrigin: "160px 90px" }}
+      >
+        <circle
+          cx="160"
+          cy="90"
+          r="68"
+          stroke="#A78BFA"
+          strokeOpacity=".35"
+          strokeDasharray="4 7"
+        />
+
+        <circle
+          cx="160"
+          cy="22"
+          r="3"
+          fill="#D7FF65"
+        />
+      </motion.g>
+
+      {/* BACK CARDS */}
+
+      <motion.g
+        animate={
+          reduceMotion
+            ? {}
+            : {
+                y: [0, -5, 0],
+                rotate: [-9, -11, -9],
+              }
+        }
+        transition={{
+          duration: 5,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+        style={{ transformOrigin: "135px 90px" }}
+      >
+        <rect
+          x="75"
+          y="48"
+          width="116"
+          height="84"
+          rx="15"
+          transform="rotate(-10 75 48)"
+          fill="#211735"
+          stroke="#A78BFA"
+          strokeOpacity=".5"
+        />
+
+        <circle
+          cx="111"
+          cy="81"
+          r="13"
+          fill="#F472B6"
+          fillOpacity=".7"
+        />
+
+        <path
+          d="M95 115C99 102 123 102 127 115"
+          stroke="#F472B6"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </motion.g>
+
+      <motion.g
+        animate={
+          reduceMotion
+            ? {}
+            : {
+                y: [0, 5, 0],
+              }
+        }
+        transition={{
+          duration: 4,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      >
+        <rect
+          x="174"
+          y="47"
+          width="72"
+          height="91"
+          rx="15"
+          transform="rotate(12 174 47)"
+          fill="#1D1930"
+          stroke="#A78BFA"
+          strokeOpacity=".55"
+        />
+
+        <circle
+          cx="204"
+          cy="79"
+          r="13"
+          fill="#60A5FA"
+          fillOpacity=".7"
+        />
+
+        <path
+          d="M187 114C191 101 215 101 219 114"
+          stroke="#60A5FA"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </motion.g>
+
+      {/* MAIN VOTE CARD */}
+
+      <motion.g
+        animate={
+          reduceMotion
+            ? {}
+            : { y: [0, -4, 0] }
+        }
+        transition={{
+          duration: 3.5,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      >
+        <rect
+          x="109"
+          y="48"
+          width="102"
+          height="89"
+          rx="18"
+          fill="#302052"
+          stroke="#A78BFA"
+          strokeWidth="1.5"
+        />
+
+        <rect
+          x="124"
+          y="64"
+          width="72"
+          height="7"
+          rx="3.5"
+          fill="#A78BFA"
+          fillOpacity=".5"
+        />
+
+        <rect
+          x="135"
+          y="77"
+          width="50"
+          height="5"
+          rx="2.5"
+          fill="#A78BFA"
+          fillOpacity=".25"
+        />
+
+        <rect
+          x="124"
+          y="95"
+          width="72"
+          height="28"
+          rx="9"
+          fill="#D7FF65"
+        />
+
+        <path
+          d="M151 109L157 115L169 103"
+          stroke="#181321"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </motion.g>
 
       <path
-        d="M58 54L63 67L76 72L63 77L58 90L53 77L40 72L53 67L58 54Z"
+        d="M65 20L69 32L81 36L69 40L65 52L61 40L49 36L61 32L65 20Z"
         fill="#D7FF65"
       />
+
       <path
-        d="M235 136L239 147L250 151L239 155L235 166L231 155L220 151L231 147L235 136Z"
+        d="M256 118L260 128L270 132L260 136L256 146L252 136L242 132L252 128L256 118Z"
         fill="#A78BFA"
       />
-      <circle cx="226" cy="61" r="5" fill="#D7FF65" />
-      <circle cx="70" cy="166" r="4" fill="#A78BFA" />
-      <circle cx="203" cy="183" r="3" fill="#C4B5FD" />
+
+      <circle
+        cx="251"
+        cy="28"
+        r="4"
+        fill="#F472B6"
+      />
+
+      <circle
+        cx="77"
+        cy="145"
+        r="3"
+        fill="#A78BFA"
+      />
     </svg>
   );
 }
 
 function ImpostorArtwork() {
+  const reduceMotion = useReducedMotion();
+
   return (
     <svg
-      viewBox="0 0 300 230"
+      viewBox="0 0 320 180"
       fill="none"
       className="h-full w-full"
       aria-hidden="true"
     >
-      <circle cx="150" cy="115" r="91" fill="#D7FF65" opacity=".06" />
       <circle
-        cx="150"
-        cy="115"
-        r="73"
-        stroke="#D7FF65"
-        strokeWidth="1.5"
-        strokeDasharray="5 7"
-        opacity=".35"
+        cx="160"
+        cy="90"
+        r="70"
+        fill="#D7FF65"
+        fillOpacity=".04"
+      />
+
+      <motion.g
+        animate={
+          reduceMotion
+            ? {}
+            : { rotate: -360 }
+        }
+        transition={{
+          duration: 35,
+          repeat: Infinity,
+          ease: "linear",
+        }}
+        style={{ transformOrigin: "160px 90px" }}
+      >
+        <circle
+          cx="160"
+          cy="90"
+          r="68"
+          stroke="#D7FF65"
+          strokeOpacity=".3"
+          strokeDasharray="4 7"
+        />
+
+        <circle
+          cx="160"
+          cy="22"
+          r="3"
+          fill="#D7FF65"
+        />
+      </motion.g>
+
+      {/* KNOWN WORD */}
+
+      <motion.g
+        animate={
+          reduceMotion
+            ? {}
+            : {
+                y: [0, -5, 0],
+                rotate: [-8, -10, -8],
+              }
+        }
+        transition={{
+          duration: 4,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+        style={{ transformOrigin: "105px 90px" }}
+      >
+        <rect
+          x="73"
+          y="47"
+          width="72"
+          height="91"
+          rx="14"
+          transform="rotate(-10 73 47)"
+          fill="#252A20"
+          stroke="#D7FF65"
+          strokeOpacity=".5"
+        />
+
+        <path
+          d="M89 89L102 102L127 76"
+          stroke="#D7FF65"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </motion.g>
+
+      {/* UNKNOWN WORD */}
+
+      <motion.g
+        animate={
+          reduceMotion
+            ? {}
+            : {
+                y: [0, 5, 0],
+                rotate: [8, 10, 8],
+              }
+        }
+        transition={{
+          duration: 4.5,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+        style={{ transformOrigin: "215px 90px" }}
+      >
+        <rect
+          x="185"
+          y="47"
+          width="72"
+          height="91"
+          rx="14"
+          transform="rotate(10 185 47)"
+          fill="#2A2133"
+          stroke="#F472B6"
+          strokeOpacity=".6"
+        />
+
+        <path
+          d="M211 78C211 70 217 65 225 65C233 65 239 70 239 77C239 88 225 89 225 98"
+          stroke="#F472B6"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+
+        <circle
+          cx="225"
+          cy="110"
+          r="2.5"
+          fill="#F472B6"
+        />
+      </motion.g>
+
+      {/* CENTRAL MASK */}
+
+      <motion.g
+        animate={
+          reduceMotion
+            ? {}
+            : { y: [0, -4, 0] }
+        }
+        transition={{
+          duration: 3,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      >
+        <path
+          d="M160 43L195 57V88C195 112 179 129 160 139C141 129 125 112 125 88V57L160 43Z"
+          fill="#25291E"
+          stroke="#D7FF65"
+          strokeWidth="1.5"
+        />
+
+        <path
+          d="M137 81L151 75L160 83L169 75L183 81"
+          stroke="#D7FF65"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        <path
+          d="M146 103C154 109 166 109 174 103"
+          stroke="#D7FF65"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+      </motion.g>
+
+      <path
+        d="M63 20L67 32L79 36L67 40L63 52L59 40L47 36L59 32L63 20Z"
+        fill="#D7FF65"
+        fillOpacity=".8"
       />
 
       <path
-        d="M150 48L207 70V116C207 151 182 176 150 190C118 176 93 151 93 116V70L150 48Z"
+        d="M259 121L263 131L273 135L263 139L259 149L255 139L245 135L255 131L259 121Z"
         fill="#D7FF65"
-        fillOpacity=".1"
-        stroke="#D7FF65"
-        strokeOpacity=".75"
-        strokeWidth="2"
+        fillOpacity=".7"
       />
 
-      <path
-        d="M150 75C128 75 111 93 111 115C111 137 128 154 150 154C172 154 189 137 189 115C189 93 172 75 150 75Z"
-        fill="#D7FF65"
-        fillOpacity=".12"
-        stroke="#D7FF65"
-        strokeWidth="2"
+      <circle
+        cx="250"
+        cy="27"
+        r="4"
+        fill="#F472B6"
       />
 
-      <path
-        d="M128 108L143 101L150 108L157 101L172 108"
-        stroke="#D7FF65"
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M135 129C143 135 157 135 165 129"
-        stroke="#D7FF65"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-
-      <path
-        d="M57 71L62 84L75 89L62 94L57 107L52 94L39 89L52 84L57 71Z"
+      <circle
+        cx="76"
+        cy="145"
+        r="3"
         fill="#D7FF65"
-        opacity=".8"
-      />
-      <circle cx="229" cy="71" r="5" fill="#D7FF65" />
-      <circle cx="75" cy="160" r="4" fill="#D7FF65" opacity=".6" />
-      <path
-        d="M225 148L229 158L239 162L229 166L225 176L221 166L211 162L221 158L225 148Z"
-        fill="#D7FF65"
-        opacity=".7"
+        fillOpacity=".6"
       />
     </svg>
   );
 }
 
+
+
 function GameModeSelection() {
   const { roomId } = useParams();
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
 
   const [room, setRoom] = useState<Room | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [playerCount, setPlayerCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [selecting, setSelecting] = useState(false);
+  const [selecting, setSelecting] =
+    useState<GameMode | null>(null);
   const [error, setError] = useState("");
 
-  const loadRoom = useCallback(async () => {
-    if (!roomId) {
-      setError("Invalid room.");
-      setLoading(false);
-      return;
-    }
+  const requestId = useRef(0);
+  const selectionLock = useRef(false);
 
-    try {
-      const user = await ensureAuthenticated();
-      if (!user) throw new Error("Authentication required.");
+  const routeToGame = useCallback(
+    (mode: string) => {
+      if (!roomId) return;
 
-      const { data: roomData, error: roomError } = await supabase
-        .from("rooms")
-        .select("id, group_name, status, selected_game_mode")
-        .eq("id", roomId)
-        .single();
+      if (mode === "nomin8") {
+        navigate(`/room/${roomId}/game`, {
+          replace: true,
+        });
+      } else if (mode === "impostor") {
+        navigate(`/room/${roomId}/impostor`, {
+          replace: true,
+        });
+      }
+    },
+    [navigate, roomId],
+  );
 
-      if (roomError) throw roomError;
+  const loadRoom = useCallback(
+    async (isActive: () => boolean) => {
+      const request = ++requestId.current;
 
-      const { data: participantData, error: participantError } = await supabase
-        .from("participants")
-        .select("user_id, role")
-        .eq("room_id", roomId)
-        .eq("user_id", user.id)
-        .single();
-
-      if (participantError) throw participantError;
-
-      setRoom(roomData);
-      setIsAdmin(participantData.role === "admin");
-
-      if (roomData.status !== "playing") {
-        navigate(`/room/${roomId}/lobby`, { replace: true });
+      if (!roomId) {
+        if (isActive()) {
+          setError("Invalid room.");
+          setLoading(false);
+        }
         return;
       }
 
-      if (roomData.selected_game_mode) {
-        navigate(
-          roomData.selected_game_mode === "impostor"
-            ? `/room/${roomId}/impostor`
-            : `/room/${roomId}/game`,
-          { replace: true },
+      try {
+        const user = await ensureAuthenticated();
+
+        if (!user) {
+          throw new Error("Authentication required.");
+        }
+
+        const {
+          data: roomData,
+          error: roomError,
+        } = await supabase
+          .from("rooms")
+          .select(
+            "id, group_name, status, selected_game_mode",
+          )
+          .eq("id", roomId)
+          .single();
+
+        if (roomError) throw roomError;
+
+        const {
+          data: participantData,
+          error: participantError,
+        } = await supabase
+          .from("participants")
+          .select("user_id, role")
+          .eq("room_id", roomId);
+
+        if (participantError) {
+          throw participantError;
+        }
+
+        if (
+          !isActive() ||
+          request !== requestId.current
+        ) {
+          return;
+        }
+
+        const currentParticipant =
+          participantData?.find(
+            (participant) =>
+              participant.user_id === user.id,
+          );
+
+        if (!currentParticipant) {
+          throw new Error(
+            "You're not a participant in this room.",
+          );
+        }
+
+        setRoom(roomData);
+        setPlayerCount(participantData?.length ?? 0);
+        setIsAdmin(
+          currentParticipant.role === "admin",
         );
+        setError("");
+
+        if (roomData.status !== "playing") {
+          navigate(`/room/${roomId}/lobby`, {
+            replace: true,
+          });
+          return;
+        }
+
+        if (roomData.selected_game_mode) {
+          routeToGame(roomData.selected_game_mode);
+        }
+      } catch (err) {
+        if (
+          !isActive() ||
+          request !== requestId.current
+        ) {
+          return;
+        }
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not load game selection.",
+        );
+      } finally {
+        if (
+          isActive() &&
+          request === requestId.current
+        ) {
+          setLoading(false);
+        }
       }
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not load game selection.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [roomId, navigate]);
+    },
+    [roomId, navigate, routeToGame],
+  );
 
   useEffect(() => {
-    loadRoom();
+    let active = true;
 
-    if (!roomId) return;
+    const isActive = () => active;
+
+    void loadRoom(isActive);
+
+    if (!roomId) {
+      return () => {
+        active = false;
+      };
+    }
 
     const channel = supabase
       .channel(`game-selection-${roomId}`)
@@ -238,86 +663,152 @@ function GameModeSelection() {
           table: "rooms",
           filter: `id=eq.${roomId}`,
         },
-        (payload) => {
-          const updatedRoom = payload.new as Room;
-
-          if (updatedRoom.selected_game_mode) {
-            navigate(
-              updatedRoom.selected_game_mode === "impostor"
-                ? `/room/${roomId}/impostor`
-                : `/room/${roomId}/game`,
-              { replace: true },
-            );
-          }
-
-          if (updatedRoom.status !== "playing") {
-            navigate(`/room/${roomId}/lobby`, { replace: true });
-          }
+        () => {
+          void loadRoom(isActive);
         },
       )
-      .subscribe();
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "participants",
+          filter: `room_id=eq.${roomId}`,
+        },
+        () => {
+          void loadRoom(isActive);
+        },
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void loadRoom(isActive);
+        }
+      });
 
     return () => {
-      supabase.removeChannel(channel);
+      active = false;
+      void supabase.removeChannel(channel);
     };
-  }, [roomId, loadRoom, navigate]);
+  }, [roomId, loadRoom]);
 
-  async function handleSelectMode(mode: string) {
-    if (!room || !isAdmin || selecting) return;
+  async function handleSelectMode(mode: GameMode) {
+    if (
+      !room ||
+      !isAdmin ||
+      selectionLock.current ||
+      room.status !== "playing"
+    ) {
+      return;
+    }
 
-    setSelecting(true);
+    const selectedMode = GAME_MODES.find(
+      (game) => game.id === mode,
+    );
+
+    if (
+      !selectedMode ||
+      playerCount < selectedMode.minimum
+    ) {
+      return;
+    }
+
+    selectionLock.current = true;
+    setSelecting(mode);
     setError("");
 
     try {
-      const { error: selectError } = await supabase.rpc("select_game_mode", {
-        p_room_id: room.id,
-        p_game_mode: mode,
-      });
+      const { error: selectError } =
+        await supabase.rpc("select_game_mode", {
+          p_room_id: room.id,
+          p_game_mode: mode,
+        });
 
       if (selectError) throw selectError;
 
-      navigate(
-        mode === "impostor"
-          ? `/room/${room.id}/impostor`
-          : `/room/${room.id}/game`,
-      );
+      routeToGame(mode);
     } catch (err) {
+      selectionLock.current = false;
+      setSelecting(null);
+
       setError(
-        err instanceof Error ? err.message : "Could not select game mode.",
+        err instanceof Error
+          ? err.message
+          : "Could not select the game.",
       );
-      setSelecting(false);
     }
   }
 
+  const entrance = reduceMotion
+    ? { opacity: 1 }
+    : { opacity: 1, y: 0 };
+
+  const hidden = reduceMotion
+    ? { opacity: 0 }
+    : { opacity: 0, y: 12 };
+
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg text-text-muted">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
-          <p className="text-sm">Loading game selection...</p>
-        </div>
+      <div className="flex min-h-screen flex-col bg-bg">
+        <Header />
+
+        <main className="flex flex-1 flex-col items-center justify-center gap-4 px-5">
+          <motion.div
+            animate={reduceMotion ? {} : { rotate: 360 }}
+            transition={{
+              duration: 1,
+              repeat: Infinity,
+              ease: "linear",
+            }}
+            className="h-7 w-7 rounded-full border-2 border-border border-t-primary-light"
+          />
+
+          <p className="text-sm text-text-muted">
+            Getting things ready...
+          </p>
+        </main>
+
+        <Footer />
       </div>
     );
   }
 
   if (!room) {
     return (
-      <div className="flex min-h-screen flex-col bg-bg">
+      <div className="flex min-h-screen flex-col bg-bg text-text">
         <Header />
+
         <main className="flex flex-1 flex-col items-center justify-center px-5 text-center">
-          <h1 className="font-heading text-3xl font-bold text-text">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-error/20 bg-error/10 text-error">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              className="h-7 w-7"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 9L15 15M15 9L9 15" />
+            </svg>
+          </div>
+
+          <h1 className="mt-5 font-heading text-2xl font-bold">
             Room unavailable.
           </h1>
-          <p className="mt-3 text-sm text-text-muted">
+
+          <p className="mt-2 text-sm text-text-muted">
             {error || "We couldn't find this room."}
           </p>
+
           <button
+            type="button"
             onClick={() => navigate("/")}
-            className="mt-7 rounded-full bg-primary px-7 py-3 font-semibold text-white transition hover:opacity-90"
+            className="mt-6 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover"
           >
             Back home
           </button>
         </main>
+
         <Footer />
       </div>
     );
@@ -325,169 +816,308 @@ function GameModeSelection() {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-bg text-text">
-      <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-primary/15 blur-[130px]" />
-      <div className="pointer-events-none absolute -right-40 bottom-10 h-96 w-96 rounded-full bg-accent/10 blur-[130px]" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -left-32 top-20 h-72 w-72 rounded-full bg-primary/10 blur-[100px]" />
+        <div className="absolute -right-32 bottom-0 h-72 w-72 rounded-full bg-accent/5 blur-[100px]" />
+      </div>
 
       <Header />
 
-      <main className="relative z-10 mx-auto flex w-full flex-1 flex-col justify-center px-5 py-14 sm:px-8 lg:px-14">
+      <main className="relative z-10 mx-auto flex w-full flex-1 flex-col justify-center px-5 py-8 sm:px-8 lg:px-12 xl:px-16">
+        {/* HEADING */}
+
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-12 flex flex-col items-center text-center"
+          initial={hidden}
+          animate={entrance}
+          transition={{ duration: 0.35 }}
+          className="mb-6"
         >
-          <div className="inline-flex items-center gap-3 rounded-full border border-border bg-surface/70 px-4 py-2">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-50" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-            </span>
-            <span className="truncate text-xs font-semibold uppercase tracking-[0.16em] text-text-muted">
-              {room.group_name}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1.5">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+
+              <span className="truncate text-[11px] font-medium text-text-muted">
+                {room.group_name}
+              </span>
+            </div>
+
+            <span className="font-mono text-[11px] text-text-subtle">
+              GAME SELECTION
             </span>
           </div>
 
-          <p className="mt-8 text-xs font-bold uppercase tracking-[0.24em] text-primary-light">
-            GAME SELECTION
-          </p>
+          <div className="mt-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary-light">
+                PICK YOUR GAME
+              </p>
 
-          <h1 className="mt-4 font-heading text-4xl font-black tracking-tight sm:text-6xl lg:text-7xl">
-            What are we <span className="text-primary-light">playing?</span>
-          </h1>
+              <h1 className="mt-2 font-heading text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+                Choose a game.
+              </h1>
 
-          <p className="mt-5 text-sm leading-relaxed text-text-muted sm:text-base">
-            Two games. Two very different experiences. Pick your game.
-          </p>
+              <p className="mt-2 text-sm text-text-muted">
+                Pick what you want to play. More games are on the way.
+              </p>
+            </div>
 
-          <div className="mt-6 rounded-full border border-border bg-surface/50 px-4 py-2 text-xs font-medium text-text-subtle">
-            {isAdmin
-              ? "You're the host. Choose the game for everyone."
-              : "Waiting for the host to make a choice."}
+            <div className="flex w-fit items-center gap-3 rounded-xl border border-border bg-surface/70 px-3 py-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary-light">
+                {isAdmin ? (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                  >
+                    <path d="M3 6L7 10L12 4L17 10L21 6L19 19H5L3 6Z" />
+                    <path d="M5 19H19" />
+                  </svg>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    {[0, 1, 2].map((dot) => (
+                      <motion.span
+                        key={dot}
+                        animate={
+                          reduceMotion
+                            ? {}
+                            : { opacity: [0.3, 1, 0.3] }
+                        }
+                        transition={{
+                          duration: 1.2,
+                          repeat: Infinity,
+                          delay: dot * 0.2,
+                        }}
+                        className="h-1.5 w-1.5 rounded-full bg-primary-light"
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold">
+                  {isAdmin ? "You're the host" : "Host is choosing"}
+                </p>
+
+                <p className="mt-0.5 text-[10px] text-text-subtle">
+                  {isAdmin
+                    ? "Choose for the group"
+                    : "Everyone plays together"}
+                </p>
+              </div>
+            </div>
           </div>
         </motion.div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        {/* GAME CARDS */}
+
+        <div className="grid items-stretch gap-3 md:grid-cols-2 lg:gap-4">
           {GAME_MODES.map((mode, index) => {
             const isNomin8 = mode.id === "nomin8";
+            const enoughPlayers = playerCount >= mode.minimum;
+
+            const canSelect =
+              isAdmin &&
+              !selecting &&
+              enoughPlayers;
+
+            const isSelecting = selecting === mode.id;
 
             return (
               <motion.button
                 key={mode.id}
                 type="button"
-                disabled={!isAdmin || selecting}
+                disabled={!canSelect}
                 onClick={() => handleSelectMode(mode.id)}
-                initial={{ opacity: 0, y: 28 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.12 + index * 0.12 }}
+                initial={hidden}
+                animate={entrance}
+                transition={{
+                  duration: 0.35,
+                  delay: reduceMotion ? 0 : 0.08 + index * 0.08,
+                }}
                 whileHover={
-                  isAdmin && !selecting
-                    ? { y: -6, transition: { duration: 0.2 } }
-                    : undefined
+                  canSelect && !reduceMotion
+                    ? { y: -3 }
+                    : {}
                 }
-                whileTap={isAdmin && !selecting ? { scale: 0.99 } : undefined}
-                className={`group relative flex min-h-[410px] flex-col overflow-hidden rounded-[30px] border p-7 text-left transition-colors duration-300 sm:min-h-[460px] sm:p-10 ${
+                whileTap={
+                  canSelect && !reduceMotion
+                    ? { scale: 0.99 }
+                    : {}
+                }
+                className={`group relative flex w-full flex-col overflow-hidden rounded-2xl border p-4 text-left transition-colors duration-300 sm:p-5 ${
                   isNomin8
-                    ? "border-primary/25 bg-gradient-to-br from-primary/15 via-surface to-surface hover:border-primary/60"
-                    : "border-accent/20 bg-gradient-to-br from-accent/10 via-surface to-surface hover:border-accent/50"
+                    ? "border-primary/30 bg-gradient-to-br from-primary/10 via-surface to-surface enabled:hover:border-primary/70"
+                    : "border-accent/25 bg-gradient-to-br from-accent/10 via-surface to-surface enabled:hover:border-accent/60"
                 } ${
-                  !isAdmin || selecting ? "cursor-default" : "cursor-pointer"
+                  canSelect
+                    ? "cursor-pointer"
+                    : "cursor-default"
+                } focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  isNomin8
+                    ? "focus-visible:outline-primary-light"
+                    : "focus-visible:outline-accent"
                 }`}
               >
                 <div
-                  className={`pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full blur-[80px] transition-opacity duration-500 ${
-                    isNomin8
-                      ? "bg-primary/15 group-hover:bg-primary/25"
-                      : "bg-accent/10 group-hover:bg-accent/20"
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full blur-[60px] ${
+                    isNomin8 ? "bg-primary/20" : "bg-accent/15"
                   }`}
                 />
 
-                <div className="relative z-10 flex items-start justify-between gap-4">
+                <div className="relative z-10 flex items-start justify-between gap-3">
                   <div>
-                    <span
-                      className={`text-xs font-bold uppercase tracking-[0.2em] ${
-                        isNomin8 ? "text-primary-light" : "text-accent"
+                    <p
+                      className={`text-[9px] font-bold uppercase tracking-[0.16em] ${
+                        isNomin8
+                          ? "text-primary-light"
+                          : "text-accent"
                       }`}
                     >
-                      0{index + 1} / {mode.category}
-                    </span>
+                      {mode.number} / {mode.category}
+                    </p>
 
-                    <h2 className="mt-4 font-heading text-3xl font-black tracking-tight sm:text-4xl">
+                    <h2 className="mt-1.5 font-heading text-xl font-bold tracking-tight sm:text-2xl">
                       {mode.name}
                     </h2>
                   </div>
 
                   <span
-                    className={`rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider ${
+                    className={`shrink-0 rounded-md border px-2 py-1 text-[9px] font-bold tracking-wide ${
                       isNomin8
                         ? "border-primary/30 bg-primary/10 text-primary-light"
                         : "border-accent/30 bg-accent/10 text-accent"
                     }`}
                   >
-                    {isNomin8 ? "VOTING" : "BLUFFING"}
+                    {mode.label}
                   </span>
                 </div>
 
-                <div className="relative z-10 mx-auto my-2 h-[190px] w-full transition-transform duration-500 group-hover:scale-105 sm:h-[210px]">
-                  {isNomin8 ? <Nomin8Artwork /> : <ImpostorArtwork />}
-                </div>
+                <div className="relative z-10 my-1 h-28 w-full overflow-hidden sm:h-32">
+  {isNomin8 ? (
+    <Nomin8Artwork />
+  ) : (
+    <ImpostorArtwork />
+  )}62
+</div>
 
-                <div className="relative z-10 mt-auto">
-                  <p className="text-sm leading-relaxed text-text-muted sm:text-base">
-                    {mode.description}
-                  </p>
+                <p className="relative z-10 text-[13px] leading-relaxed text-text-muted">
+                  {mode.description}
+                </p>
 
-                  <div className="mt-7 flex items-center justify-between border-t border-border/70 pt-5">
-                    <span className="text-xs font-semibold text-text-subtle">
-                      {mode.players}
-                    </span>
-
-                    <span
-                      className={`flex items-center gap-2 text-sm font-bold transition-transform duration-200 group-hover:translate-x-1 ${
-                        isNomin8 ? "text-primary-light" : "text-accent"
-                      }`}
+                <div className="relative z-10 mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-3">
+                  <div className="flex items-center gap-1.5 text-[11px] text-text-subtle">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
                     >
-                      {isAdmin ? "Select game" : "Host selects"}
-                      <svg
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        className="h-4 w-4"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M4 10H16M10 4L16 10L10 16"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </span>
+                      <circle cx="9" cy="8" r="3" />
+                      <path d="M3 20V18A6 6 0 0 1 15 18V20" />
+                      <path d="M16 5A3 3 0 0 1 16 11M18 14A5 5 0 0 1 21 19" />
+                    </svg>
+
+                    {mode.players}
                   </div>
+
+                  <span
+                    className={`flex items-center gap-1.5 text-[11px] font-bold ${
+                      !enoughPlayers
+                        ? "text-text-subtle"
+                        : isNomin8
+                          ? "text-primary-light"
+                          : "text-accent"
+                    }`}
+                  >
+                    {isSelecting ? (
+                      <>
+                        <motion.span
+                          animate={reduceMotion ? {} : { rotate: 360 }}
+                          transition={{
+                            duration: 1,
+                            repeat: Infinity,
+                            ease: "linear",
+                          }}
+                          className="h-3.5 w-3.5 rounded-full border-2 border-current/30 border-t-current"
+                        />
+                        Setting up...
+                      </>
+                    ) : !enoughPlayers ? (
+                      `Needs ${mode.minimum}+ players`
+                    ) : isAdmin ? (
+                      <>
+                        Select game
+                        <Arrow />
+                      </>
+                    ) : (
+                      "Host selects"
+                    )}
+                  </span>
                 </div>
               </motion.button>
             );
           })}
+
+          {/* COMING SOON */}
+
+          <motion.div
+            initial={hidden}
+            animate={entrance}
+            transition={{
+              duration: 0.35,
+              delay: reduceMotion ? 0 : 0.24,
+            }}
+            className="relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl border border-dashed border-border bg-surface/30 p-4 sm:p-5"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-primary/10 blur-3xl"
+            />
+
+            <div className="relative">
+              <span className="inline-flex rounded-md border border-border bg-surface px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-text-subtle">
+                COMING SOON
+              </span>
+
+              <h2 className="mt-3 font-heading text-xl font-semibold tracking-tight">
+                More games are coming.
+              </h2>
+
+              <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">
+                We're working on more ways to play. They'll appear here when they're ready.
+              </p>
+            </div>
+
+            <div className="relative mt-4 flex items-center gap-2 text-[11px] text-text-subtle">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary-light" />
+              <span>More to come</span>
+            </div>
+          </motion.div>
         </div>
 
-        <AnimatePresence>
-          {selecting && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mt-8 flex items-center justify-center gap-3 text-sm text-primary-light"
-            >
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
-              Setting up the game...
-            </motion.div>
-          )}
+        
+        {/* ERROR */}
 
+        <AnimatePresence>
           {error && (
             <motion.p
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
               role="alert"
-              className="mx-auto mt-8 w-full rounded-xl border border-error/20 bg-error/10 p-4 text-center text-sm text-error"
+              className="mt-3 rounded-xl border border-error/20 bg-error/10 p-3 text-sm text-error"
             >
               {error}
             </motion.p>
@@ -495,7 +1125,9 @@ function GameModeSelection() {
         </AnimatePresence>
       </main>
 
-      <Footer />
+      <div className="relative z-10">
+        <Footer />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
-
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
@@ -42,7 +41,7 @@ function HomePage() {
       </div>
 
       <main className="relative z-10 flex flex-1 flex-col">
-        <section className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-12 px-5 py-12 sm:px-8 sm:py-14 lg:min-h-[calc(100vh-130px)] lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-14 lg:py-12 xl:px-20">
+        <section className="mx-auto w-full max-w-[1440px] items-center px-5 py-12 sm:px-8 sm:py-14 lg:min-h-[calc(100vh-130px)] lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-14 lg:py-12 xl:px-20">
           {/* LEFT SIDE */}
           <motion.div
             variants={{

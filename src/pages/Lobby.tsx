@@ -1,8 +1,21 @@
-
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
-import { supabase, ensureAuthenticated } from "../lib/supabase";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "motion/react";
+
+import {
+  supabase,
+  ensureAuthenticated,
+} from "../lib/supabase";
+
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
@@ -23,33 +36,201 @@ type Participant = {
 
 const avatarStyles = [
   "bg-primary/20 text-primary-light",
-  "bg-accent text-bg",
-  "bg-pop-pink/20 text-pop-pink",
-  "bg-pop-blue/20 text-pop-blue",
-  "bg-pop-orange/20 text-pop-orange",
+  "bg-accent/15 text-accent",
+  "bg-pop-pink/15 text-pop-pink",
+  "bg-pop-blue/15 text-pop-blue",
+  "bg-pop-orange/15 text-pop-orange",
+];
+
+const unavailableStatuses = [
+  "closed",
+  "expired",
+  "finished",
 ];
 
 function Lobby() {
   const { roomId } = useParams();
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
 
   const [room, setRoom] = useState<Room | null>(null);
-  const [participants, setParticipants] = useState<Participant[]>([]);
+
+  const [participants, setParticipants] = useState<
+    Participant[]
+  >([]);
+
   const [currentUserId, setCurrentUserId] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
-  const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyTimeout = useRef<
+    ReturnType<typeof setTimeout> | null
+  >(null);
+
+  const requestId = useRef(0);
 
   const inviteLink = room
     ? `${window.location.origin}/join/${room.room_code}`
     : "";
 
+  const loadLobby = useCallback(
+    async (isActive: () => boolean) => {
+      const request = ++requestId.current;
+
+      if (!roomId) {
+        setError("Invalid room.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const user = await ensureAuthenticated();
+
+        if (!user) {
+          throw new Error("Authentication required.");
+        }
+
+        const {
+          data: roomData,
+          error: roomError,
+        } = await supabase
+          .from("rooms")
+          .select(
+            "id, group_name, room_code, participant_limit, status",
+          )
+          .eq("id", roomId)
+          .single();
+
+        if (roomError) throw roomError;
+
+        const {
+          data: participantData,
+          error: participantError,
+        } = await supabase
+          .from("participants")
+          .select(
+            "id, user_id, display_name, role",
+          )
+          .eq("room_id", roomId)
+          .order("joined_at", {
+            ascending: true,
+          });
+
+        if (participantError) {
+          throw participantError;
+        }
+
+        if (
+          !isActive() ||
+          request !== requestId.current
+        ) {
+          return;
+        }
+
+        setCurrentUserId(user.id);
+        setRoom(roomData);
+        setParticipants(participantData ?? []);
+        setError("");
+
+        if (roomData.status === "playing") {
+          navigate(
+            `/room/${roomId}/select-game`,
+            { replace: true },
+          );
+        }
+      } catch (err) {
+        if (
+          !isActive() ||
+          request !== requestId.current
+        ) {
+          return;
+        }
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not load the lobby.",
+        );
+      } finally {
+        if (
+          isActive() &&
+          request === requestId.current
+        ) {
+          setLoading(false);
+        }
+      }
+    },
+    [roomId, navigate],
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    const isActive = () => active;
+
+    void loadLobby(isActive);
+
+    if (!roomId) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const channel = supabase
+      .channel(`lobby-${roomId}`)
+
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "participants",
+          filter: `room_id=eq.${roomId}`,
+        },
+        () => {
+          void loadLobby(isActive);
+        },
+      )
+
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "rooms",
+          filter: `id=eq.${roomId}`,
+        },
+        () => {
+          void loadLobby(isActive);
+        },
+      )
+
+      .subscribe();
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [roomId, loadLobby]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeout.current) {
+        clearTimeout(copyTimeout.current);
+      }
+    };
+  }, []);
+
   async function copyInviteLink() {
+    if (!inviteLink) return;
+
     try {
-      await navigator.clipboard.writeText(inviteLink);
+      await navigator.clipboard.writeText(
+        inviteLink,
+      );
 
       setCopied(true);
       setError("");
@@ -63,186 +244,141 @@ function Lobby() {
         copyTimeout.current = null;
       }, 2000);
     } catch {
-      setError("Could not copy invitation link.");
+      setError("Could not copy the invitation link.");
     }
   }
 
-  useEffect(() => {
-    return () => {
-      if (copyTimeout.current) {
-        clearTimeout(copyTimeout.current);
-      }
-    };
-  }, []);
+  const isCurrentAdmin = participants.some(
+    (participant) =>
+      participant.role === "admin" &&
+      participant.user_id === currentUserId,
+  );
 
-  const loadLobby = useCallback(async () => {
-    if (!roomId) {
-      setError("Invalid room.");
-      setLoading(false);
-      return;
-    }
+  const participantCount = participants.length;
 
-    try {
-      const user = await ensureAuthenticated();
-      if (!user) throw new Error("Authentication required.");
+  const participantLimit =
+    room?.participant_limit ?? 0;
 
-      setCurrentUserId(user.id);
+  const remainingSpots = Math.max(
+    participantLimit - participantCount,
+    0,
+  );
 
-      const { data: roomData, error: roomError } = await supabase
-        .from("rooms")
-        .select("id, group_name, room_code, participant_limit, status")
-        .eq("id", roomId)
-        .single();
-
-      if (roomError) throw roomError;
-
-      const { data: participantData, error: participantError } =
-        await supabase
-          .from("participants")
-          .select("id, user_id, display_name, role")
-          .eq("room_id", roomId)
-          .order("joined_at", { ascending: true });
-
-      if (participantError) throw participantError;
-
-      setRoom(roomData);
-      setParticipants(participantData ?? []);
-
-      if (roomData.status === "playing") {
-        navigate(`/room/${roomId}/select-game`, { replace: true });
-        return;
-      }
-
-      if (["closed", "expired", "finished"].includes(roomData.status)) {
-        setError(`This room is ${roomData.status}.`);
-      } else {
-        setError("");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load lobby.");
-    } finally {
-      setLoading(false);
-    }
-  }, [roomId, navigate]);
-
-  useEffect(() => {
-    loadLobby();
-
-    if (!roomId) return;
-
-    const channel = supabase
-      .channel(`lobby-${roomId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "participants",
-          filter: `room_id=eq.${roomId}`,
-        },
-        () => loadLobby(),
+  const capacity = participantLimit
+    ? Math.min(
+        (participantCount / participantLimit) * 100,
+        100,
       )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "rooms",
-          filter: `id=eq.${roomId}`,
-        },
-        () => loadLobby(),
-      )
-      .subscribe();
+    : 0;
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [roomId, loadLobby]);
+  const canStart =
+    isCurrentAdmin &&
+    participantCount >= 2 &&
+    room?.status === "waiting" &&
+    !starting;
 
   async function handleStartGame() {
-    if (!room || starting) return;
+    if (!room || !roomId || !canStart) return;
 
     setStarting(true);
     setError("");
 
     try {
-      const { error: startError } = await supabase.rpc("start_room", {
-        p_room_id: room.id,
-      });
+      const { error: startError } =
+        await supabase.rpc("start_room", {
+          p_room_id: room.id,
+        });
 
       if (startError) throw startError;
 
-      navigate(`/room/${roomId}/select-game`);
+      navigate(`/room/${roomId}/select-game`, {
+        replace: true,
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start game.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not start the game.",
+      );
     } finally {
       setStarting(false);
     }
   }
 
-  const isCurrentAdmin = participants.some(
-    (p) => p.role === "admin" && p.user_id === currentUserId,
-  );
+  const entrance = reduceMotion
+    ? { opacity: 1 }
+    : { opacity: 1, y: 0 };
 
-  const participantCount = participants.length;
-  const participantLimit = room?.participant_limit ?? 0;
+  const hidden = reduceMotion
+    ? { opacity: 0 }
+    : { opacity: 0, y: 12 };
 
-  const capacity = participantLimit
-    ? Math.min((participantCount / participantLimit) * 100, 100)
-    : 0;
+  // LOADING
 
-  const remainingSpots = Math.max(participantLimit - participantCount, 0);
-
-  // Loading
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col bg-bg">
         <Header />
-        <div className="flex flex-1 flex-col items-center justify-center gap-4">
+
+        <main className="flex flex-1 flex-col items-center justify-center gap-4 px-5">
           <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1.2, repeat: Infinity, ease: "linear" }}
-            className="h-9 w-9 rounded-full border-2 border-border border-t-primary-light"
+            animate={
+              reduceMotion
+                ? {}
+                : { rotate: 360 }
+            }
+            transition={{
+              duration: 1,
+              repeat: Infinity,
+              ease: "linear",
+            }}
+            className="h-8 w-8 rounded-full border-2 border-border border-t-primary-light"
           />
-          <p className="text-sm text-text-muted">Loading lobby...</p>
-        </div>
+
+          <p className="text-sm text-text-muted">
+            Getting the group together...
+          </p>
+        </main>
+
         <Footer />
       </div>
     );
   }
 
-  // Room not found
+  // ROOM NOT FOUND
+
   if (!room) {
     return (
       <div className="flex min-h-screen flex-col bg-bg">
         <Header />
 
         <main className="flex flex-1 flex-col items-center justify-center px-5 text-center">
-          <svg
-            viewBox="0 0 64 64"
-            className="h-16 w-16 text-error"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="32" cy="32" r="25" />
-            <path d="M22 22L42 42M42 22L22 42" />
-          </svg>
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-error/20 bg-error/10 text-error">
+            <svg
+              viewBox="0 0 24 24"
+              className="h-8 w-8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 9L15 15M15 9L9 15" />
+            </svg>
+          </div>
 
-          <h1 className="mt-6 font-heading text-3xl font-bold text-text">
+          <h1 className="mt-5 font-heading text-3xl font-bold">
             Room not found.
           </h1>
 
-          <p className="mt-3 text-sm text-text-muted">
-            {error || "We couldn't find this room."}
+          <p className="mt-2 text-sm text-text-muted">
+            {error || "This room doesn't exist."}
           </p>
 
           <button
+            type="button"
             onClick={() => navigate("/")}
-            className="mt-7 rounded-xl bg-primary px-7 py-3 font-semibold text-white transition hover:bg-primary-hover"
+            className="mt-6 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
           >
             Back home
           </button>
@@ -253,38 +389,40 @@ function Lobby() {
     );
   }
 
-  // Unavailable room
-  if (["closed", "expired", "finished"].includes(room.status)) {
+  // UNAVAILABLE ROOM
+
+  if (unavailableStatuses.includes(room.status)) {
     return (
       <div className="flex min-h-screen flex-col bg-bg">
         <Header />
 
         <main className="flex flex-1 flex-col items-center justify-center px-5 text-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-3xl border border-error/20 bg-error/10">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-error/20 bg-error/10 text-error">
             <svg
-              viewBox="0 0 48 48"
-              className="h-9 w-9 text-error"
+              viewBox="0 0 24 24"
+              className="h-8 w-8"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.6"
               strokeLinecap="round"
             >
-              <circle cx="24" cy="24" r="18" />
-              <path d="M17 17L31 31M31 17L17 31" />
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 9L15 15M15 9L9 15" />
             </svg>
           </div>
 
-          <h1 className="mt-7 font-heading text-4xl font-bold text-text">
+          <h1 className="mt-5 font-heading text-3xl font-bold">
             This room is {room.status}.
           </h1>
 
-          <p className="mt-3 text-text-muted">
-            You can't enter this lobby anymore.
+          <p className="mt-2 text-sm text-text-muted">
+            This lobby is no longer available.
           </p>
 
           <button
+            type="button"
             onClick={() => navigate("/")}
-            className="mt-8 rounded-xl bg-primary px-7 py-3 font-semibold text-white transition hover:bg-primary-hover"
+            className="mt-6 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
           >
             Back home
           </button>
@@ -295,206 +433,304 @@ function Lobby() {
     );
   }
 
+  // MAIN LOBBY
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-bg text-text">
-      {/* Background decoration */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <motion.div
-          animate={{ y: [0, 25, 0], scale: [1, 1.08, 1] }}
-          transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -left-48 top-32 h-[420px] w-[420px] rounded-full bg-primary/10 blur-[130px]"
-        />
 
-        <motion.div
-          animate={{ y: [0, -25, 0], scale: [1, 1.1, 1] }}
-          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -right-48 bottom-0 h-[420px] w-[420px] rounded-full bg-accent/5 blur-[130px]"
-        />
+      {/* BACKGROUND */}
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -left-32 top-20 h-80 w-80 rounded-full bg-primary/10 blur-[110px]" />
+
+        <div className="absolute -right-32 top-80 h-80 w-80 rounded-full bg-accent/5 blur-[110px]" />
 
         <svg
-          viewBox="0 0 160 160"
-          className="absolute right-[5%] top-32 hidden h-36 w-36 text-primary/20 sm:block"
+          viewBox="0 0 120 120"
           fill="none"
-          aria-hidden="true"
+          className="absolute right-[6%] top-28 hidden h-28 w-28 text-primary/15 lg:block"
         >
-          <circle cx="80" cy="80" r="62" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 7" />
-          <circle cx="80" cy="80" r="40" stroke="currentColor" strokeWidth="1.5" />
-          <circle cx="80" cy="80" r="6" fill="#D7FF65" />
-          <path d="M80 2V20M80 140V158M2 80H20M140 80H158" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
+          <circle
+            cx="60"
+            cy="60"
+            r="46"
+            stroke="currentColor"
+            strokeDasharray="4 6"
+          />
 
-        <svg
-          viewBox="0 0 80 80"
-          className="absolute bottom-24 left-[4%] hidden h-20 w-20 text-accent/20 sm:block"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M40 3L48 30L77 40L48 49L40 77L31 49L3 40L31 30L40 3Z" stroke="currentColor" strokeWidth="2" />
+          <circle
+            cx="60"
+            cy="60"
+            r="28"
+            stroke="currentColor"
+          />
+
+          <circle
+            cx="60"
+            cy="60"
+            r="4"
+            fill="#D7FF65"
+          />
+
+          <path
+            d="M60 0V14M60 106V120M0 60H14M106 60H120"
+            stroke="currentColor"
+          />
         </svg>
       </div>
 
       <Header />
 
-      <main className="relative z-10 mx-auto flex w-full flex-1 flex-col px-5 py-12 sm:px-8 lg:px-12 xl:px-16">
-        {/* Heading */}
+      <main className="relative z-10 mx-auto flex w-full flex-1 flex-col px-5 py-8 sm:px-8 lg:px-12 xl:px-16">
+
+        {/* HEADING */}
+
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-10 flex flex-col justify-between gap-7 lg:flex-row lg:items-end"
+          initial={hidden}
+          animate={entrance}
+          transition={{ duration: 0.35 }}
+          className="mb-7 flex flex-col justify-between gap-5 lg:flex-row lg:items-end"
         >
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-accent/20 bg-accent/5 px-4 py-2">
-              <motion.span
-                animate={{ opacity: [1, 0.35, 1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="h-2 w-2 rounded-full bg-accent"
-              />
-              <span className="text-xs font-semibold tracking-wide text-accent">
+
+            <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-3 py-1.5">
+              <span className="relative flex h-2 w-2">
+
+                {!reduceMotion && (
+                  <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-40" />
+                )}
+
+                <span className="relative h-2 w-2 rounded-full bg-accent" />
+              </span>
+
+              <span className="text-[11px] font-semibold text-accent">
                 Waiting room
               </span>
             </div>
 
-            <h1 className="mt-6 wrap-break-word font-heading text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 break-words font-heading text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
               {room.group_name}
               <span className="text-primary-light">.</span>
             </h1>
 
-            <p className="mt-4 text-sm leading-relaxed text-text-muted sm:text-base">
-              Everyone joins here before the game begins. Invite the rest of
-              your group, then start when you're ready.
+            <p className="mt-2 text-sm leading-relaxed text-text-muted">
+              The group's getting together. The chaos can wait.
             </p>
           </div>
 
-          <motion.button
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.97 }}
-            type="button"
-            onClick={copyInviteLink}
-            className={`flex w-fit shrink-0 items-center gap-3 rounded-xl border px-5 py-3.5 text-sm font-semibold transition ${
-              copied
-                ? "border-success/30 bg-success/10 text-success"
-                : "border-border bg-surface text-text hover:border-primary/50 hover:bg-surface-hover"
-            }`}
-          >
-            {copied ? (
-              <svg
-                viewBox="0 0 24 24"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12L10 17L20 7" />
-              </svg>
-            ) : (
-              <svg
-                viewBox="0 0 24 24"
-                className="h-4 w-4 text-primary-light"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="18" cy="5" r="3" />
-                <circle cx="6" cy="12" r="3" />
-                <circle cx="18" cy="19" r="3" />
-                <path d="M8.7 10.7L15.3 6.3M8.7 13.3L15.3 17.7" />
-              </svg>
-            )}
-            {copied ? "Link copied" : "Invite friends"}
-          </motion.button>
+          <div className="flex w-fit items-center gap-3 rounded-xl border border-border bg-surface/70 px-4 py-3">
+
+            <div className="flex -space-x-2">
+              {participants
+                .slice(0, 4)
+                .map((participant, index) => (
+                  <motion.div
+                    key={participant.id}
+                    initial={
+                      reduceMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.6 }
+                    }
+                    animate={{
+                      opacity: 1,
+                      scale: 1,
+                    }}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface text-xs font-bold ${
+                      avatarStyles[
+                        index % avatarStyles.length
+                      ]
+                    }`}
+                  >
+                    {participant.display_name
+                      .trim()
+                      .charAt(0)
+                      .toUpperCase()}
+                  </motion.div>
+                ))}
+            </div>
+
+            <div className="text-xs">
+              <p className="font-semibold text-text">
+                {participantCount}{" "}
+                {participantCount === 1
+                  ? "person"
+                  : "people"}{" "}
+                here
+              </p>
+
+              <p className="mt-0.5 text-text-subtle">
+                {remainingSpots === 0
+                  ? "Everyone's in."
+                  : `${remainingSpots} spots left`}
+              </p>
+            </div>
+          </div>
         </motion.div>
 
-        {/* Main layout */}
-        <div className="grid items-start gap-7 lg:grid-cols-[1fr_0.72fr] lg:gap-8">
-          {/* Player roster */}
+        {/* MAIN GRID */}
+
+        <div className="grid items-start gap-5 lg:grid-cols-[1.45fr_1fr]">
+
+          {/* PARTICIPANTS */}
+
           <motion.section
-            initial={{ opacity: 0, y: 22 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.12 }}
-            className="overflow-hidden rounded-[26px] border border-border bg-surface/90 shadow-xl"
+            initial={hidden}
+            animate={entrance}
+            transition={{
+              duration: 0.4,
+              delay: reduceMotion ? 0 : 0.08,
+            }}
+            className="overflow-hidden rounded-3xl border border-border bg-surface/90"
           >
-            <div className="border-b border-border p-5 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="border-b border-border p-5 sm:p-6">
+
+              <div className="flex items-center justify-between gap-3">
+
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-light">
-                    Player roster
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-light">
+                    The people
                   </p>
-                  <h2 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
-                    Players
+
+                  <h2 className="mt-1 font-heading text-xl font-bold sm:text-2xl">
+                    Who's here?
                   </h2>
                 </div>
 
-                <div className="rounded-xl border border-border bg-bg px-4 py-2.5 text-right">
-                  <p className="font-heading text-2xl font-bold tabular-nums text-text">
+                <div className="rounded-xl border border-border bg-bg px-3 py-2">
+                  <span className="font-heading text-xl font-bold tabular-nums">
                     {participantCount}
-                    <span className="text-text-subtle">
-                      /{participantLimit}
-                    </span>
-                  </p>
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-text-muted">
-                    Joined
-                  </p>
+                  </span>
+
+                  <span className="text-sm text-text-subtle">
+                    /{participantLimit}
+                  </span>
                 </div>
               </div>
 
-              {/* Capacity */}
-              <div className="mt-7">
-                <div className="flex items-center justify-between text-xs text-text-muted">
-                  <span>Room capacity</span>
-                  <span>{Math.round(capacity)}%</span>
+              {/* CAPACITY BAR */}
+
+              <div className="mt-5">
+
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="text-text-muted">
+                    Room capacity
+                  </span>
+
+                  <span className="font-semibold text-text">
+                    {Math.round(capacity)}%
+                  </span>
                 </div>
 
                 <div
-                  className="mt-2.5 h-2 overflow-hidden rounded-full bg-bg"
                   role="progressbar"
                   aria-label="Room capacity"
-                  aria-valuenow={participantCount}
                   aria-valuemin={0}
                   aria-valuemax={participantLimit}
+                  aria-valuenow={Math.min(
+                    participantCount,
+                    participantLimit,
+                  )}
+                  className="h-1.5 overflow-hidden rounded-full bg-bg"
                 >
                   <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${capacity}%` }}
-                    transition={{ duration: 0.7, ease: "easeOut" }}
-                    className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
+                    initial={
+                      reduceMotion
+                        ? false
+                        : { width: 0 }
+                    }
+                    animate={{
+                      width: `${capacity}%`,
+                    }}
+                    transition={{ duration: 0.4 }}
+                    className="h-full rounded-full bg-gradient-to-r from-primary via-primary-light to-accent"
                   />
-                </div>
-
-                <div className="mt-2.5 flex justify-between text-xs text-text-subtle">
-                  <span>{participantCount} joined</span>
-                  <span>{remainingSpots} spots available</span>
                 </div>
               </div>
             </div>
 
-            {/* Participants */}
-            <div className="space-y-2.5 p-5 sm:p-7">
-              <AnimatePresence initial={false}>
-                {participants.map((participant, index) => {
-                  const isYou = participant.user_id === currentUserId;
-                  const isHost = participant.role === "admin";
+            {/* PLAYER TILES */}
 
-                  return (
-                    <motion.div
-                      layout
-                      key={participant.id}
-                      initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                      transition={{ duration: 0.25, delay: index * 0.025 }}
-                      className="group flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-bg/70 px-4 py-4 transition-colors hover:border-primary/30 hover:bg-bg sm:px-5"
-                    >
-                      <div className="flex min-w-0 items-center gap-4">
+            <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
+
+              <AnimatePresence initial={false}>
+
+                {participants.map(
+                  (participant, index) => {
+                    const isYou =
+                      participant.user_id ===
+                      currentUserId;
+
+                    const isHost =
+                      participant.role === "admin";
+
+                    return (
+                      <motion.div
+                        layout={!reduceMotion}
+                        key={participant.id}
+                        initial={
+                          reduceMotion
+                            ? { opacity: 0 }
+                            : {
+                                opacity: 0,
+                                scale: 0.92,
+                                y: 8,
+                              }
+                        }
+                        animate={{
+                          opacity: 1,
+                          scale: 1,
+                          y: 0,
+                        }}
+                        exit={
+                          reduceMotion
+                            ? { opacity: 0 }
+                            : {
+                                opacity: 0,
+                                scale: 0.94,
+                              }
+                        }
+                        transition={{ duration: 0.25 }}
+                        className={`group relative overflow-hidden rounded-2xl border p-4 transition-colors ${
+                          isYou
+                            ? "border-primary/40 bg-primary/5"
+                            : "border-border bg-bg/60 hover:border-primary/30"
+                        }`}
+                      >
+
+                        {/* HOST MARKER */}
+
+                        {isHost && (
+                          <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-lg bg-accent/15 text-accent">
+
+                            <svg
+                              viewBox="0 0 24 24"
+                              className="h-4 w-4"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M3 6L7 10L12 4L17 10L21 6L19 19H5L3 6Z" />
+                              <path d="M5 19H19" />
+                            </svg>
+
+                            <span className="sr-only">
+                              Host
+                            </span>
+                          </span>
+                        )}
+
+                        {/* AVATAR */}
+
                         <div
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-heading text-lg font-bold ${
-                            avatarStyles[index % avatarStyles.length]
+                          className={`flex h-11 w-11 items-center justify-center rounded-xl font-heading text-lg font-bold ${
+                            avatarStyles[
+                              index % avatarStyles.length
+                            ]
                           }`}
                         >
                           {participant.display_name
@@ -503,238 +739,317 @@ function Lobby() {
                             .toUpperCase()}
                         </div>
 
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-text">
+                        {/* NAME */}
+
+                        <div className="mt-3 flex min-w-0 items-center gap-1.5">
+
+                          <p className="min-w-0 truncate text-sm font-semibold">
                             {participant.display_name}
-                            {isYou && (
-                              <span className="ml-2 text-[10px] font-bold uppercase tracking-wider text-primary-light">
-                                You
-                              </span>
-                            )}
                           </p>
-                          <p className="mt-1 text-xs text-text-muted">
-                            {isHost ? "Room host" : "Player"}
-                          </p>
+
+                          {isYou && (
+                            <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary-light">
+                              You
+                            </span>
+                          )}
                         </div>
-                      </div>
 
-                      {isHost && (
-                        <span className="shrink-0 rounded-full border border-accent/20 bg-accent/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent">
-                          Host
-                        </span>
-                      )}
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
+                        <p className="mt-1 text-[11px] text-text-subtle">
+                          {isHost
+                            ? "The host"
+                            : "In the room"}
+                        </p>
 
-              {/* Empty player slots */}
-              {Array.from({ length: remainingSpots }, (_, index) => (
-                <motion.div
-                  layout
-                  key={`empty-${index}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="flex items-center gap-4 rounded-2xl border border-dashed border-border px-4 py-4 sm:px-5"
-                >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bg">
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-5 w-5 text-text-subtle"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
+                        {/* JOINED INDICATOR */}
+
+                        <span className="absolute bottom-4 right-4 h-2 w-2 rounded-full bg-success" />
+                      </motion.div>
+                    );
+                  },
+                )}
+
+                {/* EMPTY SLOTS */}
+
+                {Array.from(
+                  { length: remainingSpots },
+                  (_, index) => (
+                    <motion.div
+                      layout={!reduceMotion}
+                      key={`empty-${index}`}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="flex min-h-[132px] flex-col justify-between rounded-2xl border border-dashed border-border bg-bg/20 p-4"
                     >
-                      <circle cx="12" cy="8" r="3.5" />
-                      <path d="M5 20C5 16.5 8 14 12 14S19 16.5 19 20" />
-                      <path d="M19 5V11M16 8H22" />
-                    </svg>
-                  </div>
 
-                  <div>
-                    <p className="text-sm font-medium text-text-muted">
-                      Waiting for player
-                    </p>
-                    <p className="mt-1 text-xs text-text-subtle">
-                      Empty slot
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.section>
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-dashed border-border text-text-subtle">
 
-          {/* Room controls */}
-          <motion.aside
-            initial={{ opacity: 0, y: 22 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.22 }}
-            className="space-y-5"
-          >
-            <div className="relative overflow-hidden rounded-[26px] border border-border bg-surface p-6 shadow-xl sm:p-7">
-              <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full border border-primary/10" />
-              <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full border border-primary/10" />
-
-              <div className="relative">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-light">
-                  Room details
-                </p>
-
-                <h2 className="mt-3 font-heading text-2xl font-bold">
-                  {room.group_name}
-                </h2>
-
-                <div className="mt-7 rounded-2xl border border-border bg-bg p-5">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-widest text-text-subtle">
-                      Room code
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={copyInviteLink}
-                      aria-label="Copy invitation link"
-                      className="rounded-lg p-2 text-text-muted transition hover:bg-surface hover:text-text"
-                    >
-                      {copied ? (
-                        <svg
-                          viewBox="0 0 24 24"
-                          className="h-5 w-5 text-success"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M5 12L10 17L20 7" />
-                        </svg>
-                      ) : (
                         <svg
                           viewBox="0 0 24 24"
                           className="h-5 w-5"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="1.8"
+                          strokeWidth="1.5"
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          aria-hidden="true"
                         >
-                          <rect x="8" y="8" width="12" height="12" rx="2" />
-                          <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+                          <circle cx="12" cy="8" r="3" />
+
+                          <path d="M5 20C5 16.7 8 14 12 14S19 16.7 19 20" />
+
+                          <path d="M19 3V9M16 6H22" />
                         </svg>
-                      )}
-                    </button>
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-medium text-text-muted">
+                          Room for one more
+                        </p>
+
+                        <p className="mt-1 text-[10px] text-text-subtle">
+                          Empty slot
+                        </p>
+                      </div>
+                    </motion.div>
+                  ),
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* ROSTER FOOTER */}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-3">
+
+              <p
+                aria-live="polite"
+                className="text-xs text-text-muted"
+              >
+                {remainingSpots === 0
+                  ? "The whole group is in."
+                  : `Waiting on ${remainingSpots} more ${
+                      remainingSpots === 1
+                        ? "person"
+                        : "people"
+                    }.`}
+              </p>
+
+              <span className="flex items-center gap-1.5 text-[11px] text-success">
+                <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                Live updates
+              </span>
+            </div>
+          </motion.section>
+
+          {/* RIGHT SIDE */}
+
+          <motion.aside
+            initial={hidden}
+            animate={entrance}
+            transition={{
+              duration: 0.4,
+              delay: reduceMotion ? 0 : 0.15,
+            }}
+            className="space-y-4"
+          >
+
+            {/* INVITATION */}
+
+            <div className="relative overflow-hidden rounded-3xl border border-border bg-surface p-5 sm:p-6">
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full border border-primary/15"
+              />
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-7 -top-7 h-24 w-24 rounded-full border border-primary/15"
+              />
+
+              <div className="relative">
+
+                <div className="flex items-start gap-3">
+
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-light">
+
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-5 w-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <circle cx="18" cy="5" r="3" />
+                      <circle cx="6" cy="12" r="3" />
+                      <circle cx="18" cy="19" r="3" />
+
+                      <path d="M8.7 10.7L15.3 6.3M8.7 13.3L15.3 17.7" />
+                    </svg>
                   </div>
 
-                  <p className="mt-3 break-all font-heading text-3xl font-bold tracking-[0.16em] text-primary-light">
+                  <div>
+                    <h2 className="font-heading text-lg font-bold">
+                      Bring your people.
+                    </h2>
+
+                    <p className="mt-1 text-xs leading-relaxed text-text-muted">
+                      Good decisions require bad influences.
+                      Send them the link.
+                    </p>
+                  </div>
+                </div>
+
+                {/* ROOM CODE */}
+
+                <div className="mt-5 rounded-2xl border border-border bg-bg p-4">
+
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-text-subtle">
+                    Room code
+                  </p>
+
+                  <p className="mt-2 break-all font-mono text-2xl font-bold tracking-[0.12em] text-primary-light sm:text-3xl">
                     {room.room_code}
                   </p>
 
-                  <p className="mt-3 break-all text-xs leading-relaxed text-text-subtle">
+                  <p className="mt-3 break-all text-[11px] leading-relaxed text-text-subtle">
                     {inviteLink}
                   </p>
                 </div>
 
+                {/* COPY BUTTON */}
+
                 <motion.button
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.98 }}
+                  type="button"
+                  whileHover={
+                    reduceMotion ? {} : { y: -2 }
+                  }
+                  whileTap={
+                    reduceMotion ? {} : { scale: 0.98 }
+                  }
                   onClick={copyInviteLink}
-                  className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold transition ${
+                  className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
                     copied
-                      ? "bg-success text-bg"
-                      : "border border-border bg-surface-hover text-text hover:border-primary/40"
+                      ? "bg-success/15 text-success"
+                      : "border border-border bg-surface-hover text-text hover:border-primary/50"
                   }`}
                 >
+
                   {copied ? (
-                    <>
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="h-4 w-4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M5 12L10 17L20 7" />
-                      </svg>
-                      Link copied
-                    </>
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M5 12L10 17L20 7" />
+                    </svg>
                   ) : (
-                    <>
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="h-4 w-4 text-primary-light"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="18" cy="5" r="3" />
-                        <circle cx="6" cy="12" r="3" />
-                        <circle cx="18" cy="19" r="3" />
-                        <path d="M8.7 10.7L15.3 6.3M8.7 13.3L15.3 17.7" />
-                      </svg>
-                      Copy invitation link
-                    </>
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4 text-primary-light"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <rect
+                        x="8"
+                        y="8"
+                        width="12"
+                        height="12"
+                        rx="2"
+                      />
+
+                      <path d="M16 8V5A2 2 0 0 0 14 3H5A2 2 0 0 0 3 5V14A2 2 0 0 0 5 16H8" />
+                    </svg>
                   )}
+
+                  {copied
+                    ? "Link copied!"
+                    : "Copy invitation link"}
                 </motion.button>
+
+                <p
+                  aria-live="polite"
+                  className="sr-only"
+                >
+                  {copied ? "Invitation link copied." : ""}
+                </p>
               </div>
             </div>
 
-            {/* Start game */}
-            <div className="overflow-hidden rounded-[26px] border border-border bg-surface p-6 shadow-xl sm:p-7">
+            {/* GAME CONTROLS */}
+
+            <div className="overflow-hidden rounded-3xl border border-border bg-surface p-5 sm:p-6">
+
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/10 text-accent">
+
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
+
                   <svg
                     viewBox="0 0 24 24"
-                    className="h-6 w-6"
+                    className="h-5 w-5"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.7"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    aria-hidden="true"
                   >
                     <path d="M12 3L14.5 9.5L21 12L14.5 14.5L12 21L9.5 14.5L3 12L9.5 9.5L12 3Z" />
                   </svg>
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-text-subtle">
-                    Game controls
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-text-subtle">
+                    What happens next
                   </p>
-                  <h3 className="mt-1 font-heading text-xl font-bold text-text">
-                    {isCurrentAdmin ? "Start when ready" : "Waiting for host"}
+
+                  <h3 className="mt-1 font-heading text-lg font-bold">
+                    {isCurrentAdmin
+                      ? "You're in charge."
+                      : "The host has the wheel."}
                   </h3>
                 </div>
               </div>
 
               {isCurrentAdmin ? (
                 <>
-                  <p className="mt-5 text-sm leading-relaxed text-text-muted">
-                    Once everyone has joined, start the game and choose which
-                    Nomin8 experience your group wants to play.
+                  <p className="mt-4 text-xs leading-relaxed text-text-muted">
+                    Once your people are here, kick things off
+                    and choose what the group plays.
                   </p>
 
                   <motion.button
-                    whileHover={participantCount >= 2 ? { y: -2 } : {}}
-                    whileTap={participantCount >= 2 ? { scale: 0.98 } : {}}
+                    type="button"
+                    whileHover={
+                      canStart && !reduceMotion
+                        ? { y: -2 }
+                        : {}
+                    }
+                    whileTap={
+                      canStart && !reduceMotion
+                        ? { scale: 0.98 }
+                        : {}
+                    }
                     onClick={handleStartGame}
-                    disabled={participantCount < 2 || starting}
-                    className="mt-7 flex w-full items-center justify-center gap-3 rounded-xl bg-accent px-5 py-4 font-bold text-bg transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
+                    disabled={!canStart}
+                    className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-bold text-bg transition disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:brightness-95"
                   >
                     {starting ? (
                       <>
                         <motion.span
-                          animate={{ rotate: 360 }}
+                          animate={
+                            reduceMotion
+                              ? {}
+                              : { rotate: 360 }
+                          }
                           transition={{
                             duration: 1,
                             repeat: Infinity,
@@ -742,20 +1057,21 @@ function Lobby() {
                           }}
                           className="h-4 w-4 rounded-full border-2 border-bg/30 border-t-bg"
                         />
-                        Starting...
+
+                        Getting started...
                       </>
                     ) : (
                       <>
                         Start game
+
                         <svg
                           viewBox="0 0 24 24"
-                          className="h-5 w-5"
+                          className="h-4 w-4"
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          aria-hidden="true"
                         >
                           <path d="M5 12H19M12 5L19 12L12 19" />
                         </svg>
@@ -763,63 +1079,96 @@ function Lobby() {
                     )}
                   </motion.button>
 
-                  <p className="mt-3 text-center text-xs text-text-subtle">
+                  <p className="mt-2 text-center text-[11px] text-text-subtle">
                     {participantCount < 2
-                      ? "At least 2 players are required."
-                      : `${participantCount} players are in the room.`}
+                      ? "At least 2 players are needed."
+                      : `${participantCount} people are ready to play.`}
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="mt-5 text-sm leading-relaxed text-text-muted">
-                    The room host controls when the game begins. You can still
-                    invite others while you wait.
+                  <p className="mt-4 text-xs leading-relaxed text-text-muted">
+                    The host decides when the chaos begins.
+                    Meanwhile, feel free to bring more people in.
                   </p>
 
-                  <div className="mt-6 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/10 px-4 py-4">
-                    <motion.span
-                      animate={{ opacity: [1, 0.3, 1] }}
-                      transition={{ duration: 1.8, repeat: Infinity }}
-                      className="h-2 w-2 rounded-full bg-primary-light"
-                    />
-                    <span className="text-sm font-medium text-primary-light">
-                      Waiting for the host...
+                  <div className="mt-5 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+
+                    <div className="flex items-center gap-1">
+
+                      {[0, 1, 2].map((dot) => (
+                        <motion.span
+                          key={dot}
+                          animate={
+                            reduceMotion
+                              ? { opacity: 1 }
+                              : {
+                                  opacity: [
+                                    0.3, 1, 0.3,
+                                  ],
+                                }
+                          }
+                          transition={{
+                            duration: 1.2,
+                            repeat: Infinity,
+                            delay: dot * 0.2,
+                          }}
+                          className="h-1.5 w-1.5 rounded-full bg-primary-light"
+                        />
+                      ))}
+                    </div>
+
+                    <span className="text-xs font-medium text-primary-light">
+                      Waiting for the host
                     </span>
                   </div>
                 </>
               )}
             </div>
 
-            {/* Small room summary */}
-            <div className="rounded-2xl border border-border bg-surface/60 p-5">
+            {/* ROOM SUMMARY */}
+
+            <div className="rounded-2xl border border-border bg-surface/60 p-4">
+
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs text-text-muted">Room status</span>
-                <span className="flex items-center gap-2 text-xs font-semibold text-success">
+                <span className="text-xs text-text-muted">
+                  Room status
+                </span>
+
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-success">
                   <span className="h-1.5 w-1.5 rounded-full bg-success" />
                   Active
                 </span>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <span className="text-xs text-text-muted">Your role</span>
-                <span className="text-xs font-semibold text-text">
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-xs text-text-muted">
+                  Your role
+                </span>
+
+                <span className="text-xs font-semibold">
                   {isCurrentAdmin ? "Host" : "Player"}
                 </span>
               </div>
             </div>
+
+            {/* ERRORS */}
+
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  role="alert"
+                  className="rounded-xl border border-error/20 bg-error/10 p-4 text-xs leading-relaxed text-error"
+                >
+                  {error}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.aside>
         </div>
-
-        {error && (
-          <motion.p
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            role="alert"
-            className="mt-6 rounded-xl border border-error/20 bg-error/10 p-4 text-sm text-error"
-          >
-            {error}
-          </motion.p>
-        )}
       </main>
 
       <div className="relative z-10">
