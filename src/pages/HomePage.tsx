@@ -3,7 +3,6 @@ import { motion, useReducedMotion } from "motion/react";
 
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import HomeGamePreview from "../components/HomeGamePreview";
 
 const friends = [
   { initial: "I", color: "#a78bfa" },
