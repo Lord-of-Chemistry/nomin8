@@ -1,26 +1,10 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useNavigate, useParams } from "react-router-dom";
 
-import {
-  useNavigate,
-  useParams,
-} from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-} from "motion/react";
-
-import {
-  supabase,
-  ensureAuthenticated,
-} from "../lib/supabase";
+import { supabase, ensureAuthenticated } from "../lib/supabase";
 
 import Header from "../components/Header";
 import Footer from "../components/Footer";
@@ -85,20 +69,10 @@ function Nomin8Artwork() {
       className="h-full w-full"
       aria-hidden="true"
     >
-      <circle
-        cx="160"
-        cy="90"
-        r="70"
-        fill="#8B5CF6"
-        fillOpacity=".07"
-      />
+      <circle cx="160" cy="90" r="70" fill="#8B5CF6" fillOpacity=".07" />
 
       <motion.g
-        animate={
-          reduceMotion
-            ? {}
-            : { rotate: 360 }
-        }
+        animate={reduceMotion ? {} : { rotate: 360 }}
         transition={{
           duration: 35,
           repeat: Infinity,
@@ -115,12 +89,7 @@ function Nomin8Artwork() {
           strokeDasharray="4 7"
         />
 
-        <circle
-          cx="160"
-          cy="22"
-          r="3"
-          fill="#D7FF65"
-        />
+        <circle cx="160" cy="22" r="3" fill="#D7FF65" />
       </motion.g>
 
       {/* BACK CARDS */}
@@ -153,13 +122,7 @@ function Nomin8Artwork() {
           strokeOpacity=".5"
         />
 
-        <circle
-          cx="111"
-          cy="81"
-          r="13"
-          fill="#F472B6"
-          fillOpacity=".7"
-        />
+        <circle cx="111" cy="81" r="13" fill="#F472B6" fillOpacity=".7" />
 
         <path
           d="M95 115C99 102 123 102 127 115"
@@ -195,13 +158,7 @@ function Nomin8Artwork() {
           strokeOpacity=".55"
         />
 
-        <circle
-          cx="204"
-          cy="79"
-          r="13"
-          fill="#60A5FA"
-          fillOpacity=".7"
-        />
+        <circle cx="204" cy="79" r="13" fill="#60A5FA" fillOpacity=".7" />
 
         <path
           d="M187 114C191 101 215 101 219 114"
@@ -214,11 +171,7 @@ function Nomin8Artwork() {
       {/* MAIN VOTE CARD */}
 
       <motion.g
-        animate={
-          reduceMotion
-            ? {}
-            : { y: [0, -4, 0] }
-        }
+        animate={reduceMotion ? {} : { y: [0, -4, 0] }}
         transition={{
           duration: 3.5,
           repeat: Infinity,
@@ -256,14 +209,7 @@ function Nomin8Artwork() {
           fillOpacity=".25"
         />
 
-        <rect
-          x="124"
-          y="95"
-          width="72"
-          height="28"
-          rx="9"
-          fill="#D7FF65"
-        />
+        <rect x="124" y="95" width="72" height="28" rx="9" fill="#D7FF65" />
 
         <path
           d="M151 109L157 115L169 103"
@@ -284,19 +230,9 @@ function Nomin8Artwork() {
         fill="#A78BFA"
       />
 
-      <circle
-        cx="251"
-        cy="28"
-        r="4"
-        fill="#F472B6"
-      />
+      <circle cx="251" cy="28" r="4" fill="#F472B6" />
 
-      <circle
-        cx="77"
-        cy="145"
-        r="3"
-        fill="#A78BFA"
-      />
+      <circle cx="77" cy="145" r="3" fill="#A78BFA" />
     </svg>
   );
 }
@@ -311,20 +247,10 @@ function ImpostorArtwork() {
       className="h-full w-full"
       aria-hidden="true"
     >
-      <circle
-        cx="160"
-        cy="90"
-        r="70"
-        fill="#D7FF65"
-        fillOpacity=".04"
-      />
+      <circle cx="160" cy="90" r="70" fill="#D7FF65" fillOpacity=".04" />
 
       <motion.g
-        animate={
-          reduceMotion
-            ? {}
-            : { rotate: -360 }
-        }
+        animate={reduceMotion ? {} : { rotate: -360 }}
         transition={{
           duration: 35,
           repeat: Infinity,
@@ -341,12 +267,7 @@ function ImpostorArtwork() {
           strokeDasharray="4 7"
         />
 
-        <circle
-          cx="160"
-          cy="22"
-          r="3"
-          fill="#D7FF65"
-        />
+        <circle cx="160" cy="22" r="3" fill="#D7FF65" />
       </motion.g>
 
       {/* KNOWN WORD */}
@@ -425,22 +346,13 @@ function ImpostorArtwork() {
           strokeLinecap="round"
         />
 
-        <circle
-          cx="225"
-          cy="110"
-          r="2.5"
-          fill="#F472B6"
-        />
+        <circle cx="225" cy="110" r="2.5" fill="#F472B6" />
       </motion.g>
 
       {/* CENTRAL MASK */}
 
       <motion.g
-        animate={
-          reduceMotion
-            ? {}
-            : { y: [0, -4, 0] }
-        }
+        animate={reduceMotion ? {} : { y: [0, -4, 0] }}
         transition={{
           duration: 3,
           repeat: Infinity,
@@ -482,25 +394,12 @@ function ImpostorArtwork() {
         fillOpacity=".7"
       />
 
-      <circle
-        cx="250"
-        cy="27"
-        r="4"
-        fill="#F472B6"
-      />
+      <circle cx="250" cy="27" r="4" fill="#F472B6" />
 
-      <circle
-        cx="76"
-        cy="145"
-        r="3"
-        fill="#D7FF65"
-        fillOpacity=".6"
-      />
+      <circle cx="76" cy="145" r="3" fill="#D7FF65" fillOpacity=".6" />
     </svg>
   );
 }
-
-
 
 function GameModeSelection() {
   const { roomId } = useParams();
@@ -511,8 +410,7 @@ function GameModeSelection() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [playerCount, setPlayerCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [selecting, setSelecting] =
-    useState<GameMode | null>(null);
+  const [selecting, setSelecting] = useState<GameMode | null>(null);
   const [error, setError] = useState("");
 
   const requestId = useRef(0);
@@ -554,55 +452,39 @@ function GameModeSelection() {
           throw new Error("Authentication required.");
         }
 
-        const {
-          data: roomData,
-          error: roomError,
-        } = await supabase
+        const { data: roomData, error: roomError } = await supabase
           .from("rooms")
-          .select(
-            "id, group_name, status, selected_game_mode",
-          )
+          .select("id, group_name, status, selected_game_mode")
           .eq("id", roomId)
           .single();
 
         if (roomError) throw roomError;
 
-        const {
-          data: participantData,
-          error: participantError,
-        } = await supabase
-          .from("participants")
-          .select("user_id, role")
-          .eq("room_id", roomId);
+        const { data: participantData, error: participantError } =
+          await supabase
+            .from("participants")
+            .select("user_id, role")
+            .eq("room_id", roomId);
 
         if (participantError) {
           throw participantError;
         }
 
-        if (
-          !isActive() ||
-          request !== requestId.current
-        ) {
+        if (!isActive() || request !== requestId.current) {
           return;
         }
 
-        const currentParticipant =
-          participantData?.find(
-            (participant) =>
-              participant.user_id === user.id,
-          );
+        const currentParticipant = participantData?.find(
+          (participant) => participant.user_id === user.id,
+        );
 
         if (!currentParticipant) {
-          throw new Error(
-            "You're not a participant in this room.",
-          );
+          throw new Error("You're not a participant in this room.");
         }
 
         setRoom(roomData);
         setPlayerCount(participantData?.length ?? 0);
-        setIsAdmin(
-          currentParticipant.role === "admin",
-        );
+        setIsAdmin(currentParticipant.role === "admin");
         setError("");
 
         if (roomData.status !== "playing") {
@@ -616,23 +498,15 @@ function GameModeSelection() {
           routeToGame(roomData.selected_game_mode);
         }
       } catch (err) {
-        if (
-          !isActive() ||
-          request !== requestId.current
-        ) {
+        if (!isActive() || request !== requestId.current) {
           return;
         }
 
         setError(
-          err instanceof Error
-            ? err.message
-            : "Could not load game selection.",
+          err instanceof Error ? err.message : "Could not load game selection.",
         );
       } finally {
-        if (
-          isActive() &&
-          request === requestId.current
-        ) {
+        if (isActive() && request === requestId.current) {
           setLoading(false);
         }
       }
@@ -701,14 +575,9 @@ function GameModeSelection() {
       return;
     }
 
-    const selectedMode = GAME_MODES.find(
-      (game) => game.id === mode,
-    );
+    const selectedMode = GAME_MODES.find((game) => game.id === mode);
 
-    if (
-      !selectedMode ||
-      playerCount < selectedMode.minimum
-    ) {
+    if (!selectedMode || playerCount < selectedMode.minimum) {
       return;
     }
 
@@ -717,11 +586,10 @@ function GameModeSelection() {
     setError("");
 
     try {
-      const { error: selectError } =
-        await supabase.rpc("select_game_mode", {
-          p_room_id: room.id,
-          p_game_mode: mode,
-        });
+      const { error: selectError } = await supabase.rpc("select_game_mode", {
+        p_room_id: room.id,
+        p_game_mode: mode,
+      });
 
       if (selectError) throw selectError;
 
@@ -731,20 +599,14 @@ function GameModeSelection() {
       setSelecting(null);
 
       setError(
-        err instanceof Error
-          ? err.message
-          : "Could not select the game.",
+        err instanceof Error ? err.message : "Could not select the game.",
       );
     }
   }
 
-  const entrance = reduceMotion
-    ? { opacity: 1 }
-    : { opacity: 1, y: 0 };
+  const entrance = reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 };
 
-  const hidden = reduceMotion
-    ? { opacity: 0 }
-    : { opacity: 0, y: 12 };
+  const hidden = reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 };
 
   if (loading) {
     return (
@@ -762,9 +624,7 @@ function GameModeSelection() {
             className="h-7 w-7 rounded-full border-2 border-border border-t-primary-light"
           />
 
-          <p className="text-sm text-text-muted">
-            Getting things ready...
-          </p>
+          <p className="text-sm text-text-muted">Getting things ready...</p>
         </main>
 
         <Footer />
@@ -884,11 +744,7 @@ function GameModeSelection() {
                     {[0, 1, 2].map((dot) => (
                       <motion.span
                         key={dot}
-                        animate={
-                          reduceMotion
-                            ? {}
-                            : { opacity: [0.3, 1, 0.3] }
-                        }
+                        animate={reduceMotion ? {} : { opacity: [0.3, 1, 0.3] }}
                         transition={{
                           duration: 1.2,
                           repeat: Infinity,
@@ -907,9 +763,7 @@ function GameModeSelection() {
                 </p>
 
                 <p className="mt-0.5 text-[10px] text-text-subtle">
-                  {isAdmin
-                    ? "Choose for the group"
-                    : "Everyone plays together"}
+                  {isAdmin ? "Choose for the group" : "Everyone plays together"}
                 </p>
               </div>
             </div>
@@ -923,10 +777,7 @@ function GameModeSelection() {
             const isNomin8 = mode.id === "nomin8";
             const enoughPlayers = playerCount >= mode.minimum;
 
-            const canSelect =
-              isAdmin &&
-              !selecting &&
-              enoughPlayers;
+            const canSelect = isAdmin && !selecting && enoughPlayers;
 
             const isSelecting = selecting === mode.id;
 
@@ -942,24 +793,14 @@ function GameModeSelection() {
                   duration: 0.35,
                   delay: reduceMotion ? 0 : 0.08 + index * 0.08,
                 }}
-                whileHover={
-                  canSelect && !reduceMotion
-                    ? { y: -3 }
-                    : {}
-                }
-                whileTap={
-                  canSelect && !reduceMotion
-                    ? { scale: 0.99 }
-                    : {}
-                }
+                whileHover={canSelect && !reduceMotion ? { y: -3 } : {}}
+                whileTap={canSelect && !reduceMotion ? { scale: 0.99 } : {}}
                 className={`group relative flex w-full flex-col overflow-hidden rounded-2xl border p-4 text-left transition-colors duration-300 sm:p-5 ${
                   isNomin8
                     ? "border-primary/30 bg-gradient-to-br from-primary/10 via-surface to-surface enabled:hover:border-primary/70"
                     : "border-accent/25 bg-gradient-to-br from-accent/10 via-surface to-surface enabled:hover:border-accent/60"
                 } ${
-                  canSelect
-                    ? "cursor-pointer"
-                    : "cursor-default"
+                  canSelect ? "cursor-pointer" : "cursor-default"
                 } focus-visible:outline-2 focus-visible:outline-offset-2 ${
                   isNomin8
                     ? "focus-visible:outline-primary-light"
@@ -977,9 +818,7 @@ function GameModeSelection() {
                   <div>
                     <p
                       className={`text-[9px] font-bold uppercase tracking-[0.16em] ${
-                        isNomin8
-                          ? "text-primary-light"
-                          : "text-accent"
+                        isNomin8 ? "text-primary-light" : "text-accent"
                       }`}
                     >
                       {mode.number} / {mode.category}
@@ -1002,12 +841,8 @@ function GameModeSelection() {
                 </div>
 
                 <div className="relative z-10 my-1 h-28 w-full overflow-hidden sm:h-32">
-  {isNomin8 ? (
-    <Nomin8Artwork />
-  ) : (
-    <ImpostorArtwork />
-  )}62
-</div>
+                  {isNomin8 ? <Nomin8Artwork /> : <ImpostorArtwork />}62
+                </div>
 
                 <p className="relative z-10 text-[13px] leading-relaxed text-text-muted">
                   {mode.description}
@@ -1096,7 +931,8 @@ function GameModeSelection() {
               </h2>
 
               <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">
-                We're working on more ways to play. They'll appear here when they're ready.
+                We're working on more ways to play. They'll appear here when
+                they're ready.
               </p>
             </div>
 
@@ -1107,7 +943,6 @@ function GameModeSelection() {
           </motion.div>
         </div>
 
-        
         {/* ERROR */}
 
         <AnimatePresence>

@@ -1062,7 +1062,7 @@ function Lobby() {
                       </>
                     ) : (
                       <>
-                        Start game
+                        Choose game
 
                         <svg
                           viewBox="0 0 24 24"

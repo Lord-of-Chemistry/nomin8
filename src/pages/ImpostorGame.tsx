@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-} from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { supabase } from "../lib/supabase";
+import Footer from "../components/Footer";
 
 type Participant = {
   id: string;
@@ -20,17 +17,15 @@ type Room = {
   status: string;
 };
 
-type Phase =
-  | "clues"
-  | "discussion"
-  | "voting"
-  | "guessing"
-  | "revealed";
+type Phase = "clues" | "discussion" | "voting" | "guessing" | "revealed";
+
+type ImpostorMode = "undercover" | "no_clue";
 
 type Round = {
   round_id: string;
   round_number: number;
   phase: Phase;
+  impostor_mode: ImpostorMode;
 };
 
 type RoundState = {
@@ -41,11 +36,12 @@ type RoundState = {
   my_clue_submitted: boolean;
   my_vote_submitted: boolean;
   is_impostor: boolean;
+  is_moderator: boolean;
 };
 
 type Secret = {
   is_impostor: boolean;
-  secret_word: string;
+  secret_word: string | null;
   current_phase: string;
 };
 
@@ -89,14 +85,13 @@ const avatarColors = [
 const buttonStyle =
   "flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white transition hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40";
 
-const panelStyle =
-  "rounded-2xl border border-border bg-surface";
+const panelStyle = "rounded-2xl border border-border bg-surface";
 
 const inputStyle =
   "w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm outline-none transition placeholder:text-text-subtle focus:border-primary";
 
 function firstRow<T>(data: T | T[] | null): T | null {
-  return Array.isArray(data) ? data[0] ?? null : data;
+  return Array.isArray(data) ? (data[0] ?? null) : data;
 }
 
 function getError(error: unknown, fallback: string) {
@@ -182,9 +177,7 @@ function ProgressBar({
           initial={false}
           animate={{ width: `${getProgress(count, total)}%` }}
           transition={
-            reducedMotion
-              ? { duration: 0 }
-              : { duration: 0.5, ease: "easeOut" }
+            reducedMotion ? { duration: 0 } : { duration: 0.5, ease: "easeOut" }
           }
           className={`h-full rounded-full ${color}`}
         />
@@ -240,37 +233,35 @@ function ImpostorGame() {
   const { roomId } = useParams();
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion() ?? false;
-
   const refreshInProgress = useRef(false);
-
   const [room, setRoom] = useState<Room | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [currentUserId, setCurrentUserId] = useState("");
   const [currentParticipantId, setCurrentParticipantId] = useState("");
-
   const [round, setRound] = useState<Round | null>(null);
   const [roundState, setRoundState] = useState<RoundState | null>(null);
   const [secret, setSecret] = useState<Secret | null>(null);
   const [clues, setClues] = useState<Clue[]>([]);
   const [results, setResults] = useState<Results | null>(null);
-
   const [clueInput, setClueInput] = useState("");
   const [guessInput, setGuessInput] = useState("");
   const [selectedVote, setSelectedVote] = useState("");
-
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [adminActionLoading, setAdminActionLoading] = useState(false);
   const [error, setError] = useState("");
-
   const currentParticipant = participants.find(
     (participant) => participant.id === currentParticipantId,
   );
-
   const isAdmin = currentParticipant?.role === "admin";
   const phase = roundState?.phase ?? round?.phase;
   const phaseIndex = phases.findIndex((item) => item.id === phase);
+  const players = participants.filter(
+    (participant) => participant.role === "player",
+  );
+
+  //const playerCount = players.length;
 
   const refreshGame = useCallback(async () => {
     if (!roomId || refreshInProgress.current) return;
@@ -278,6 +269,7 @@ function ImpostorGame() {
     refreshInProgress.current = true;
 
     try {
+      // 1. Fetch the room.
       const { data: roomData, error: roomError } = await supabase
         .from("rooms")
         .select("id, group_name, status")
@@ -288,97 +280,122 @@ function ImpostorGame() {
         throw new Error("We couldn't find this room.");
       }
 
-      setRoom(roomData);
-
-      const { data: participantData, error: participantError } =
-        await supabase
-          .from("participants")
-          .select("id, user_id, display_name, role")
-          .eq("room_id", roomId)
-          .order("joined_at", { ascending: true });
+      // 2. Fetch participants.
+      const { data: participantData, error: participantError } = await supabase
+        .from("participants")
+        .select("id, user_id, display_name, role")
+        .eq("room_id", roomId)
+        .order("joined_at", { ascending: true });
 
       if (participantError) {
         throw new Error("Couldn't load the players.");
       }
 
-      setParticipants(participantData ?? []);
-
-      const { data: activeRound, error: activeRoundError } =
-        await supabase.rpc("get_active_impostor_round", {
+      // 3. Fetch the active round.
+      const { data: activeRound, error: activeRoundError } = await supabase.rpc(
+        "get_active_impostor_round",
+        {
           p_room_id: roomId,
-        });
+        },
+      );
 
       if (activeRoundError) throw activeRoundError;
 
-      const active = firstRow(
-        activeRound as Round | Round[] | null,
-      );
+      const active = firstRow(activeRound as Round | Round[] | null);
 
+      // No active round: reset all round-specific state.
       if (!active) {
+        setRoom(roomData);
+        setParticipants(participantData ?? []);
         setRound(null);
         setRoundState(null);
         setSecret(null);
         setClues([]);
         setResults(null);
+
+        setClueInput("");
+        setGuessInput("");
+        setSelectedVote("");
+        setError("");
+
         return;
       }
 
-      setRound(active);
-
-      const { data: stateData, error: stateError } =
-        await supabase.rpc("get_impostor_round_state", {
+      // 4. Fetch the current player's round state.
+      const { data: stateData, error: stateError } = await supabase.rpc(
+        "get_impostor_round_state",
+        {
           p_round_id: active.round_id,
-        });
+        },
+      );
 
       if (stateError) throw stateError;
 
-      const state = firstRow(
-        stateData as RoundState | RoundState[] | null,
-      );
-
-      setRoundState(state);
+      const state = firstRow(stateData as RoundState | RoundState[] | null);
 
       const currentPhase = state?.phase ?? active.phase;
 
-      const { data: secretData, error: secretError } =
-        await supabase.rpc("get_my_impostor_secret", {
-          p_round_id: active.round_id,
-        });
+      // 5. Fetch a private secret only for actual players.
+      let mySecret: Secret | null = null;
 
-      if (!secretError) {
-        setSecret(
-          firstRow(secretData as Secret | Secret[] | null),
-        );
-      }
-
-      if (currentPhase === "clues") {
-        setClues([]);
-      } else {
-        const { data: clueData, error: clueError } =
-          await supabase.rpc("get_impostor_clues_safe", {
+      if (!state?.is_moderator) {
+        const { data: secretData, error: secretError } = await supabase.rpc(
+          "get_my_impostor_secret",
+          {
             p_round_id: active.round_id,
-          });
+          },
+        );
 
-        if (!clueError) {
-          setClues((clueData ?? []) as Clue[]);
-        }
+        if (secretError) throw secretError;
+
+        mySecret = firstRow(secretData as Secret | Secret[] | null);
       }
+      // 6. Fetch clues when they become visible.
+      let roundClues: Clue[] = [];
+
+      if (currentPhase !== "clues") {
+        const { data: clueData, error: clueError } = await supabase.rpc(
+          "get_impostor_clues_safe",
+          {
+            p_round_id: active.round_id,
+          },
+        );
+
+        if (clueError) throw clueError;
+
+        roundClues = (clueData ?? []) as Clue[];
+      }
+
+      // 7. Fetch results only after the reveal.
+      let roundResults: Results | null = null;
 
       if (currentPhase === "revealed") {
-        const { data: resultData, error: resultError } =
-          await supabase.rpc("get_impostor_results", {
+        const { data: resultData, error: resultError } = await supabase.rpc(
+          "get_impostor_results",
+          {
             p_round_id: active.round_id,
-          });
+          },
+        );
 
-        if (!resultError) {
-          setResults(
-            firstRow(resultData as Results | Results[] | null),
-          );
-        }
-      } else {
-        setResults(null);
+        if (resultError) throw resultError;
+
+        roundResults = firstRow(resultData as Results | Results[] | null);
       }
+
+      // Commit the refreshed data together.
+      setRoom(roomData);
+      setParticipants(participantData ?? []);
+      setRound(active);
+      setRoundState(state);
+      setSecret(mySecret);
+      setClues(roundClues);
+      setResults(roundResults);
+
+      setError("");
     } catch (err) {
+      // Never leave an old private role visible after a failed refresh.
+      setSecret(null);
+
       setError(getError(err, "Couldn't refresh the game."));
     } finally {
       refreshInProgress.current = false;
@@ -408,13 +425,12 @@ function ImpostorGame() {
 
         setCurrentUserId(userData.user.id);
 
-        const { data: participant, error: participantError } =
-          await supabase
-            .from("participants")
-            .select("id")
-            .eq("room_id", roomId)
-            .eq("user_id", userData.user.id)
-            .single();
+        const { data: participant, error: participantError } = await supabase
+          .from("participants")
+          .select("id")
+          .eq("room_id", roomId)
+          .eq("user_id", userData.user.id)
+          .single();
 
         if (participantError || !participant) {
           throw new Error("You're not a participant in this room.");
@@ -458,10 +474,13 @@ function ImpostorGame() {
     setError("");
 
     try {
-      const { error } = await supabase.rpc(
-        "create_impostor_round_from_bank",
-        { p_room_id: roomId },
-      );
+      const { error } = await supabase.rpc("create_impostor_round_setup", {
+        p_room_id: roomId,
+        p_impostor_mode: "undercover",
+        p_group_word: null,
+        p_impostor_word: null,
+        p_category: null,
+      });
 
       if (error) throw error;
 
@@ -504,9 +523,7 @@ function ImpostorGame() {
   }
 
   async function adminPhaseAction(
-    functionName:
-      | "start_impostor_discussion"
-      | "start_impostor_voting",
+    functionName: "start_impostor_discussion" | "start_impostor_voting",
   ) {
     if (!round || !isAdmin || adminActionLoading) return;
 
@@ -604,9 +621,7 @@ function ImpostorGame() {
     return (
       <main className="grid min-h-screen place-items-center bg-bg px-5 text-center text-text">
         <section className="w-full sm:w-[420px]">
-          <p className="font-heading text-6xl font-black text-primary">
-            ?
-          </p>
+          <p className="font-heading text-6xl font-black text-primary">?</p>
 
           <h1 className="mt-4 font-heading text-2xl font-bold">
             We lost the room.
@@ -751,8 +766,7 @@ function ImpostorGame() {
 
           <div className="flex flex-wrap gap-2">
             {participants.map((participant, index) => {
-              const isMe =
-                participant.id === currentParticipantId;
+              const isMe = participant.id === currentParticipantId;
 
               return (
                 <div
@@ -775,9 +789,7 @@ function ImpostorGame() {
                     </p>
 
                     {isMe && (
-                      <p className="text-[9px] font-bold text-accent">
-                        YOU
-                      </p>
+                      <p className="text-[9px] font-bold text-accent">YOU</p>
                     )}
                   </div>
                 </div>
@@ -808,9 +820,7 @@ function ImpostorGame() {
                     {active && (
                       <motion.span
                         layoutId={
-                          reducedMotion
-                            ? undefined
-                            : "impostor-phase-indicator"
+                          reducedMotion ? undefined : "impostor-phase-indicator"
                         }
                         className="absolute inset-0 rounded-xl border border-primary/30"
                       />
@@ -843,9 +853,7 @@ function ImpostorGame() {
         {/* WAITING TO START */}
         {!round && (
           <motion.section
-            initial={
-              reducedMotion ? false : { opacity: 0, y: 10 }
-            }
+            initial={reducedMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             className={`${panelStyle} relative overflow-hidden p-6 sm:p-10`}
           >
@@ -876,9 +884,8 @@ function ImpostorGame() {
               </h2>
 
               <p className="mt-3 text-sm leading-relaxed text-text-muted sm:w-[380px]">
-                Everyone gets a secret word. One person gets a
-                different one. Give clues, read the room and figure
-                out who's pretending.
+                Everyone gets a secret word. One person gets a different one.
+                Give clues, read the room and figure out who's pretending.
               </p>
 
               <div className="mt-6 grid w-full grid-cols-3 gap-2 sm:w-[380px]">
@@ -895,9 +902,7 @@ function ImpostorGame() {
                       {number}
                     </p>
 
-                    <p className="mt-1 text-[10px] text-text-muted">
-                      {label}
-                    </p>
+                    <p className="mt-1 text-[10px] text-text-muted">{label}</p>
                   </div>
                 ))}
               </div>
@@ -956,11 +961,7 @@ function ImpostorGame() {
                       <>
                         <motion.h2
                           key={`${round.round_id}-${secret.secret_word}`}
-                          initial={
-                            reducedMotion
-                              ? false
-                              : { opacity: 0, y: 8 }
-                          }
+                          initial={reducedMotion ? false : { opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
                           className="mt-1 break-words font-heading text-3xl font-bold tracking-tight sm:text-4xl"
                         >
@@ -990,17 +991,9 @@ function ImpostorGame() {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={`${round.round_id}-${phase}`}
-                  initial={
-                    reducedMotion
-                      ? false
-                      : { opacity: 0, y: 12 }
-                  }
+                  initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={
-                    reducedMotion
-                      ? undefined
-                      : { opacity: 0, y: -8 }
-                  }
+                  exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
                   transition={{
                     duration: reducedMotion ? 0 : 0.25,
                   }}
@@ -1017,10 +1010,7 @@ function ImpostorGame() {
 
                       {!roundState.my_clue_submitted ? (
                         <div className="mt-5 space-y-3">
-                          <label
-                            htmlFor="impostor-clue"
-                            className="sr-only"
-                          >
+                          <label htmlFor="impostor-clue" className="sr-only">
                             Your clue
                           </label>
 
@@ -1043,14 +1033,10 @@ function ImpostorGame() {
 
                             <button
                               onClick={submitClue}
-                              disabled={
-                                !clueInput.trim() || submitting
-                              }
+                              disabled={!clueInput.trim() || submitting}
                               className={buttonStyle}
                             >
-                              {submitting
-                                ? "Submitting..."
-                                : "Lock in clue"}
+                              {submitting ? "Submitting..." : "Lock in clue"}
                               {!submitting && <span>↗</span>}
                             </button>
                           </div>
@@ -1062,8 +1048,7 @@ function ImpostorGame() {
                           </p>
 
                           <p className="mt-1 text-xs text-text-muted">
-                            Waiting for the others to expose
-                            themselves.
+                            Waiting for the others to expose themselves.
                           </p>
                         </div>
                       )}
@@ -1081,20 +1066,16 @@ function ImpostorGame() {
 
                       <div className="mt-5 space-y-2">
                         {clues.map((clue, index) => {
-                          const participantIndex =
-                            participants.findIndex(
-                              (participant) =>
-                                participant.id ===
-                                clue.participant_id,
-                            );
+                          const participantIndex = participants.findIndex(
+                            (participant) =>
+                              participant.id === clue.participant_id,
+                          );
 
                           return (
                             <motion.div
                               key={clue.participant_id}
                               initial={
-                                reducedMotion
-                                  ? false
-                                  : { opacity: 0, y: 8 }
+                                reducedMotion ? false : { opacity: 0, y: 8 }
                               }
                               animate={{ opacity: 1, y: 0 }}
                               transition={{
@@ -1106,10 +1087,7 @@ function ImpostorGame() {
                             >
                               <Avatar
                                 name={clue.display_name}
-                                index={Math.max(
-                                  0,
-                                  participantIndex,
-                                )}
+                                index={Math.max(0, participantIndex)}
                               />
 
                               <div className="min-w-0">
@@ -1135,9 +1113,7 @@ function ImpostorGame() {
                       {isAdmin ? (
                         <button
                           onClick={() =>
-                            adminPhaseAction(
-                              "start_impostor_voting",
-                            )
+                            adminPhaseAction("start_impostor_voting")
                           }
                           disabled={adminActionLoading}
                           className={`${buttonStyle} mt-5 w-full`}
@@ -1173,16 +1149,12 @@ function ImpostorGame() {
                             {participants
                               .filter(
                                 (participant) =>
-                                  participant.id !==
-                                  currentParticipantId,
+                                  participant.id !== currentParticipantId,
                               )
                               .map((participant) => {
-                                const index =
-                                  participants.findIndex(
-                                    (item) =>
-                                      item.id ===
-                                      participant.id,
-                                  );
+                                const index = participants.findIndex(
+                                  (item) => item.id === participant.id,
+                                );
 
                                 const selected =
                                   selectedVote === participant.id;
@@ -1193,9 +1165,7 @@ function ImpostorGame() {
                                     type="button"
                                     aria-pressed={selected}
                                     onClick={() =>
-                                      setSelectedVote(
-                                        participant.id,
-                                      )
+                                      setSelectedVote(participant.id)
                                     }
                                     whileTap={
                                       reducedMotion
@@ -1215,9 +1185,7 @@ function ImpostorGame() {
                                     )}
 
                                     <Avatar
-                                      name={
-                                        participant.display_name
-                                      }
+                                      name={participant.display_name}
                                       index={index}
                                       size="large"
                                     />
@@ -1227,9 +1195,7 @@ function ImpostorGame() {
                                     </p>
 
                                     <p className="mt-1 text-[10px] text-text-subtle">
-                                      {selected
-                                        ? "Suspicious."
-                                        : "Accuse?"}
+                                      {selected ? "Suspicious." : "Accuse?"}
                                     </p>
                                   </motion.button>
                                 );
@@ -1245,8 +1211,7 @@ function ImpostorGame() {
                               {selectedVote
                                 ? participants.find(
                                     (participant) =>
-                                      participant.id ===
-                                      selectedVote,
+                                      participant.id === selectedVote,
                                   )?.display_name
                                 : "Nobody... yet."}
                             </p>
@@ -1257,9 +1222,7 @@ function ImpostorGame() {
                             disabled={!selectedVote || submitting}
                             className={`${buttonStyle} mt-3 w-full`}
                           >
-                            {submitting
-                              ? "Casting vote..."
-                              : "Lock in my vote"}
+                            {submitting ? "Casting vote..." : "Lock in my vote"}
                             {!submitting && <span>↗</span>}
                           </button>
                         </>
@@ -1289,10 +1252,7 @@ function ImpostorGame() {
                           />
 
                           <div className="mt-5 space-y-3">
-                            <label
-                              htmlFor="impostor-guess"
-                              className="sr-only"
-                            >
+                            <label htmlFor="impostor-guess" className="sr-only">
                               Your final guess
                             </label>
 
@@ -1300,9 +1260,7 @@ function ImpostorGame() {
                               id="impostor-guess"
                               value={guessInput}
                               onChange={(event) =>
-                                setGuessInput(
-                                  event.target.value,
-                                )
+                                setGuessInput(event.target.value)
                               }
                               maxLength={80}
                               placeholder="Their word was..."
@@ -1311,9 +1269,7 @@ function ImpostorGame() {
 
                             <button
                               onClick={submitGuess}
-                              disabled={
-                                !guessInput.trim() || submitting
-                              }
+                              disabled={!guessInput.trim() || submitting}
                               className={`${buttonStyle} w-full`}
                             >
                               {submitting
@@ -1334,8 +1290,8 @@ function ImpostorGame() {
                           </h2>
 
                           <p className="mt-2 text-sm leading-relaxed text-text-muted">
-                            The votes are locked. The impostor is
-                            making one final guess.
+                            The votes are locked. The impostor is making one
+                            final guess.
                           </p>
 
                           <div className="mt-5 flex items-center gap-1.5">
@@ -1403,24 +1359,18 @@ function ImpostorGame() {
                                   y: 0,
                                 }}
                                 transition={{
-                                  duration: reducedMotion
-                                    ? 0
-                                    : 0.45,
+                                  duration: reducedMotion ? 0 : 0.45,
                                   type: "spring",
                                   bounce: 0.35,
                                 }}
                                 className="mx-auto mt-4 grid h-20 w-20 place-items-center rounded-3xl border border-primary/30 bg-bg font-heading text-4xl font-black text-primary"
                               >
-                                {getInitial(
-                                  results.impostor_name,
-                                )}
+                                {getInitial(results.impostor_name)}
                               </motion.div>
 
                               <h2 className="mt-4 break-words font-heading text-3xl font-bold sm:text-4xl">
                                 {results.impostor_name}
-                                <span className="text-primary">
-                                  .
-                                </span>
+                                <span className="text-primary">.</span>
                               </h2>
 
                               <p className="mt-2 text-xs text-text-muted">
@@ -1489,9 +1439,7 @@ function ImpostorGame() {
 
                                     <span className="shrink-0 text-xs font-bold tabular-nums text-primary">
                                       {vote.votes}{" "}
-                                      {vote.votes === 1
-                                        ? "vote"
-                                        : "votes"}
+                                      {vote.votes === 1 ? "vote" : "votes"}
                                     </span>
                                   </div>
                                 ),
@@ -1505,9 +1453,7 @@ function ImpostorGame() {
                               disabled={starting}
                               className={`${buttonStyle} mt-5 w-full`}
                             >
-                              {starting
-                                ? "Preparing..."
-                                : "Run it back"}
+                              {starting ? "Preparing..." : "Run it back"}
                               {!starting && <span>↗</span>}
                             </button>
                           ) : (
@@ -1584,27 +1530,22 @@ function ImpostorGame() {
                   </h3>
 
                   <p className="mt-2 text-xs leading-relaxed text-text-muted">
-                    Everyone needs to submit a clue before
-                    discussion begins.
+                    Everyone needs to submit a clue before discussion begins.
                   </p>
 
                   <button
                     onClick={() =>
-                      adminPhaseAction(
-                        "start_impostor_discussion",
-                      )
+                      adminPhaseAction("start_impostor_discussion")
                     }
                     disabled={
                       adminActionLoading ||
-                      roundState.clue_count !==
-                        roundState.total_players
+                      roundState.clue_count !== roundState.total_players
                     }
                     className={`${buttonStyle} mt-4 w-full`}
                   >
                     {adminActionLoading
                       ? "Starting..."
-                      : roundState.clue_count ===
-                          roundState.total_players
+                      : roundState.clue_count === roundState.total_players
                         ? "Start discussion →"
                         : "Waiting for clues"}
                   </button>
@@ -1678,16 +1619,7 @@ function ImpostorGame() {
           </div>
         )}
 
-        {/* FOOTER */}
-        <footer className="mt-8 border-t border-border py-6 text-center">
-          <p className="font-heading text-sm font-bold">
-            nomin8<span className="text-primary">.</span>
-          </p>
-
-          <p className="mt-1 text-[10px] tracking-wider text-text-subtle">
-            made for friends. powered by WittySage.
-          </p>
-        </footer>
+        <Footer />
       </div>
     </main>
   );
