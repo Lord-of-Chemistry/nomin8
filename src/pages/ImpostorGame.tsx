@@ -102,6 +102,25 @@ type SessionConfig = {
   categories: { id: string; slug: string; name: string }[];
 } | null;
 
+type SessionRoundSummary = {
+  round_number: number;
+  group_word: string;
+  impostor_word: string;
+  impostor_won: boolean;
+  impostor_names: string[];
+  selected_name: string | null;
+  impostor_guess: string | null;
+  vote_totals: VoteTotal[];
+};
+
+type SessionSummary = {
+  session_id: string;
+  rounds_played: number;
+  impostor_wins: number;
+  group_wins: number;
+  rounds: SessionRoundSummary[];
+};
+
 type Results = {
   group_word: string;
   impostor_word: string;
@@ -178,6 +197,9 @@ function ImpostorGame() {
   const [clues, setClues] = useState<Clue[]>([]);
   const [clueTurn, setClueTurn] = useState<ClueTurn | null>(null);
   const [results, setResults] = useState<Results | null>(null);
+  const [sessionSummary, setSessionSummary] = useState<SessionSummary | null>(
+    null,
+  );
   const [revoteCandidates, setRevoteCandidates] = useState<RevoteCandidate[]>(
     [],
   );
@@ -262,6 +284,7 @@ function ImpostorGame() {
         setClues([]);
         setClueTurn(null);
         setResults(null);
+        setSessionSummary(null);
         setRevoteCandidates([]);
         return;
       }
@@ -311,12 +334,24 @@ function ImpostorGame() {
         if (error) throw error;
         roundResults = firstRow(data as Results | Results[] | null);
       }
+      let finishedSummary: SessionSummary | null = null;
+      if (config?.status === "finished" && config.session_id) {
+        const { data, error } = await supabase.rpc(
+          "get_impostor_session_summary",
+          { p_session_id: config.session_id },
+        );
+        if (error) throw error;
+        finishedSummary = firstRow(
+          data as SessionSummary | SessionSummary[] | null,
+        );
+      }
       setRound(active);
       setRoundState(state);
       setSecret(mySecret);
       setClues(roundClues);
       setClueTurn(currentClueTurn);
       setResults(roundResults);
+      setSessionSummary(finishedSummary);
       setRevoteCandidates(currentRevoteCandidates);
       setError("");
     } catch (err) {
@@ -1213,6 +1248,81 @@ function ImpostorGame() {
                               </div>
                             ))}
                           </div>
+                          {sessionConfig?.status === "finished" &&
+                            sessionSummary && (
+                              <div className="mt-6 rounded-2xl border border-rose-700/40 bg-gradient-to-br from-rose-950/50 to-[#10090d] p-5">
+                                <p className="text-[10px] font-black tracking-[.22em] text-rose-300">
+                                  SESSION COMPLETE
+                                </p>
+                                <h3 className="mt-2 font-heading text-2xl font-black">
+                                  What a suspicious group.
+                                </h3>
+                                <div className="mt-4 grid grid-cols-3 gap-2">
+                                  <div className="rounded-xl bg-[#10090d]/80 p-3">
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-rose-100/40">
+                                      Rounds
+                                    </p>
+                                    <p className="mt-1 font-heading text-2xl font-black">
+                                      {sessionSummary.rounds_played}
+                                    </p>
+                                  </div>
+                                  <div className="rounded-xl bg-[#10090d]/80 p-3">
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-rose-300/60">
+                                      Impostor wins
+                                    </p>
+                                    <p className="mt-1 font-heading text-2xl font-black text-rose-300">
+                                      {sessionSummary.impostor_wins}
+                                    </p>
+                                  </div>
+                                  <div className="rounded-xl bg-[#10090d]/80 p-3">
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-emerald-300/60">
+                                      Group wins
+                                    </p>
+                                    <p className="mt-1 font-heading text-2xl font-black text-emerald-300">
+                                      {sessionSummary.group_wins}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="mt-5">
+                                  <p className="mb-2 text-[10px] font-black tracking-widest text-rose-100/40">
+                                    THE SESSION RECAP
+                                  </p>
+                                  <div className="space-y-2">
+                                    {sessionSummary.rounds.map((item) => (
+                                      <div
+                                        key={item.round_number}
+                                        className="flex items-center justify-between gap-3 rounded-xl border border-rose-950 bg-[#10090d]/80 px-3 py-3"
+                                      >
+                                        <div className="min-w-0">
+                                          <p className="text-[10px] font-black tracking-wider text-rose-300/60">
+                                            ROUND{" "}
+                                            {String(item.round_number).padStart(
+                                              2,
+                                              "0",
+                                            )}
+                                          </p>
+                                          <p className="mt-1 truncate text-sm font-bold">
+                                            {item.impostor_names.join(", ") ||
+                                              "Unknown"}
+                                          </p>
+                                          <p className="mt-0.5 text-[10px] text-rose-100/40">
+                                            {item.group_word} /{" "}
+                                            {item.impostor_word}
+                                          </p>
+                                        </div>
+                                        <span
+                                          className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-black ${item.impostor_won ? "bg-rose-950 text-rose-300" : "bg-emerald-950 text-emerald-300"}`}
+                                        >
+                                          {item.impostor_won
+                                            ? "IMPOSTOR WIN"
+                                            : "GROUP WIN"}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           {isAdmin && (
                             <div className="mt-6 flex flex-col gap-2 sm:flex-row">
                               <button
