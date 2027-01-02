@@ -211,6 +211,10 @@ function ImpostorGame() {
   const categoryGroups = categories.filter(
     (c) => c.is_selectable && c.slug !== "random",
   );
+  const isFinalFixedRound =
+    sessionConfig?.round_mode === "fixed" &&
+    sessionConfig.max_rounds !== null &&
+    sessionConfig.rounds_played >= sessionConfig.max_rounds;
 
   const refreshGame = useCallback(async () => {
     if (!roomId || refreshInProgress.current) return;
@@ -291,14 +295,14 @@ function ImpostorGame() {
         roundClues = (data ?? []) as Clue[];
       }
       let roundResults: Results | null = null;
-      let tiedCandidates: RevoteCandidate[] = [];
+      let currentRevoteCandidates: RevoteCandidate[] = [];
       if (currentPhase === "revote") {
         const { data, error } = await supabase.rpc(
           "get_impostor_revote_candidates",
           { p_round_id: active.round_id },
         );
         if (error) throw error;
-        tiedCandidates = (data ?? []) as RevoteCandidate[];
+        currentRevoteCandidates = (data ?? []) as RevoteCandidate[];
       }
       if (currentPhase === "revealed") {
         const { data, error } = await supabase.rpc("get_impostor_results", {
@@ -313,7 +317,7 @@ function ImpostorGame() {
       setClues(roundClues);
       setClueTurn(currentClueTurn);
       setResults(roundResults);
-      setRevoteCandidates(tiedCandidates);
+      setRevoteCandidates(currentRevoteCandidates);
       setError("");
     } catch (err) {
       setSecret(null);
@@ -603,7 +607,7 @@ function ImpostorGame() {
           </span>
         </div>
       </header>
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 py-7 sm:px-8 lg:px-12">
+      <div className="relative z-10 mx-auto px-5 py-7 sm:px-8 lg:px-12">
         <section className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -861,7 +865,13 @@ function ImpostorGame() {
         )}
 
         {round && roundState && (
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,.7fr)]">
+          <div
+            className={
+              phase === "revealed"
+                ? "mx-auto"
+                : "grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,.7fr)]"
+            }
+          >
             <section className={`${panelStyle} min-w-0 p-4 sm:p-6`}>
               <div className="rounded-2xl border border-rose-700/40 bg-gradient-to-br from-rose-950/70 to-[#160d12] p-5">
                 <div className="flex items-center justify-between gap-3">
@@ -1033,7 +1043,7 @@ function ImpostorGame() {
                       </p>
                       <h2 className="mt-2 font-heading text-2xl font-black">
                         {phase === "revote"
-                          ? "Only the tied suspects remain."
+                          ? "It's a tie. Again?"
                           : "Point fingers."}
                       </h2>
                       {!roundState.my_vote_submitted ? (
@@ -1212,7 +1222,11 @@ function ImpostorGame() {
                                 }
                                 className={`${buttonStyle} flex-1`}
                               >
-                                {starting ? "Preparing..." : "Next round ↗"}
+                                {starting
+                                  ? "Preparing..."
+                                  : isFinalFixedRound
+                                    ? "Finish session ↗"
+                                    : "Next round ↗"}
                               </button>
                               {sessionConfig?.round_mode === "continuous" &&
                                 sessionConfig.status === "active" && (
@@ -1246,146 +1260,150 @@ function ImpostorGame() {
                 </motion.div>
               </AnimatePresence>
             </section>
-            <aside className="grid gap-4">
-              <section className={`${panelStyle} p-5`}>
-                <p className="text-[10px] font-black tracking-[.2em] text-rose-200/40">
-                  ROUND STATUS
-                </p>
-                <h3 className="mt-3 font-heading text-xl font-black">
-                  {phase === "clues"
-                    ? "Collecting clues"
-                    : phase === "discussion"
-                      ? "Read the room"
-                      : phase === "voting"
-                        ? "Accusations open"
-                        : phase === "revote"
-                          ? "Breaking the tie"
-                          : phase === "guessing"
-                            ? "Final chance"
-                            : "Case closed"}
-                </h3>
-                <div className="mt-5 space-y-4">
-                  <div>
-                    <div className="mb-2 flex justify-between text-xs">
-                      <span className="text-rose-100/45">Clues</span>
-                      <b>
-                        {clueProgress}/{totalPlayers}
-                      </b>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-rose-950">
-                      <div
-                        className="h-full rounded-full bg-rose-500 transition-all"
-                        style={{
-                          width: `${getProgress(clueProgress, totalPlayers)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="mb-2 flex justify-between text-xs">
-                      <span className="text-rose-100/45">Votes</span>
-                      <b>
-                        {voteProgress}/{totalPlayers}
-                      </b>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-rose-950">
-                      <div
-                        className="h-full rounded-full bg-orange-500 transition-all"
-                        style={{
-                          width: `${getProgress(voteProgress, totalPlayers)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
-              <section className={`${panelStyle} p-5`}>
-                <p className="text-[10px] font-black tracking-[.2em] text-rose-200/40">
-                  YOUR STATUS
-                </p>
-                {secret ? (
-                  <>
-                    <p
-                      className={`mt-3 inline-flex rounded-lg px-3 py-2 text-xs font-bold ${secret.is_impostor ? "bg-rose-950 text-rose-300" : "bg-emerald-950/50 text-emerald-300"}`}
-                    >
-                      {secret.is_impostor
-                        ? "You're an impostor"
-                        : "You're in the group"}
-                    </p>
-                    <p className="mt-3 text-xs leading-relaxed text-rose-100/45">
-                      {phase === "clues"
-                        ? roundState.my_clue_submitted
-                          ? "Your clue is locked."
-                          : "Submit your one clue."
-                        : phase === "discussion"
-                          ? "Listen carefully. Somebody is improvising."
-                          : phase === "voting" || phase === "revote"
-                            ? roundState.my_vote_submitted
-                              ? "Your vote is locked."
-                              : "You still need to vote."
-                            : phase === "guessing"
-                              ? "The final guess is underway."
-                              : "The truth has been revealed."}
-                    </p>
-                  </>
-                ) : (
-                  <p className="mt-3 text-xs text-rose-100/45">
-                    Private role unavailable.
-                  </p>
-                )}
-              </section>
-              {isAdmin && (
+            {phase !== "revealed" && (
+              <aside className="grid gap-4">
                 <section className={`${panelStyle} p-5`}>
-                  <p className="text-[10px] font-black tracking-[.2em] text-rose-300">
-                    HOST CONTROLS
+                  <p className="text-[10px] font-black tracking-[.2em] text-rose-200/40">
+                    ROUND STATUS
                   </p>
-                  <p className="mt-2 text-xs leading-relaxed text-rose-100/45">
-                    You play like everyone else, but you still control when
-                    discussion and voting begin.
+                  <h3 className="mt-3 font-heading text-xl font-black">
+                    {phase === "clues"
+                      ? "Collecting clues"
+                      : phase === "discussion"
+                        ? "Read the room"
+                        : phase === "voting"
+                          ? "Accusations open"
+                          : phase === "revote"
+                            ? "Breaking the tie"
+                            : phase === "guessing"
+                              ? "Final chance"
+                              : "Case closed"}
+                  </h3>
+                  <div className="mt-5 space-y-4">
+                    <div>
+                      <div className="mb-2 flex justify-between text-xs">
+                        <span className="text-rose-100/45">Clues</span>
+                        <b>
+                          {clueProgress}/{totalPlayers}
+                        </b>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-rose-950">
+                        <div
+                          className="h-full rounded-full bg-rose-500 transition-all"
+                          style={{
+                            width: `${getProgress(clueProgress, totalPlayers)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mb-2 flex justify-between text-xs">
+                        <span className="text-rose-100/45">Votes</span>
+                        <b>
+                          {voteProgress}/{totalPlayers}
+                        </b>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-rose-950">
+                        <div
+                          className="h-full rounded-full bg-orange-500 transition-all"
+                          style={{
+                            width: `${getProgress(voteProgress, totalPlayers)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </section>
+                <section className={`${panelStyle} p-5`}>
+                  <p className="text-[10px] font-black tracking-[.2em] text-rose-200/40">
+                    YOUR STATUS
                   </p>
-                  {phase === "clues" && (
-                    <button
-                      onClick={() =>
-                        adminPhaseAction("start_impostor_discussion")
-                      }
-                      disabled={
-                        adminActionLoading || clueProgress !== totalPlayers
-                      }
-                      className={`${buttonStyle} mt-4 w-full`}
-                    >
-                      {clueProgress === totalPlayers
-                        ? "Start discussion"
-                        : "Waiting for clues"}
-                    </button>
-                  )}
-                  {phase === "discussion" && (
-                    <button
-                      onClick={() => adminPhaseAction("start_impostor_voting")}
-                      disabled={adminActionLoading}
-                      className={`${buttonStyle} mt-4 w-full`}
-                    >
-                      Start voting
-                    </button>
+                  {secret ? (
+                    <>
+                      <p
+                        className={`mt-3 inline-flex rounded-lg px-3 py-2 text-xs font-bold ${secret.is_impostor ? "bg-rose-950 text-rose-300" : "bg-emerald-950/50 text-emerald-300"}`}
+                      >
+                        {secret.is_impostor
+                          ? "You're an impostor"
+                          : "You're in the group"}
+                      </p>
+                      <p className="mt-3 text-xs leading-relaxed text-rose-100/45">
+                        {phase === "clues"
+                          ? roundState.my_clue_submitted
+                            ? "Your clue is locked."
+                            : "Submit your one clue."
+                          : phase === "discussion"
+                            ? "Listen carefully. Somebody is improvising."
+                            : phase === "voting" || phase === "revote"
+                              ? roundState.my_vote_submitted
+                                ? "Your vote is locked."
+                                : "You still need to vote."
+                              : phase === "guessing"
+                                ? "The final guess is underway."
+                                : "The truth has been revealed."}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-3 text-xs text-rose-100/45">
+                      Private role unavailable.
+                    </p>
                   )}
                 </section>
-              )}
-              <section className="rounded-2xl border border-dashed border-rose-950 p-5">
-                <p className="text-[10px] font-black tracking-[.2em] text-rose-200/35">
-                  UNREQUESTED ADVICE
-                </p>
-                <p className="mt-2 text-xs leading-relaxed text-rose-100/45">
-                  {phase === "clues"
-                    ? "Being suspiciously quiet is also suspicious."
-                    : phase === "discussion"
-                      ? "The loudest person isn't always the liar."
-                      : phase === "voting" || phase === "revote"
-                        ? "Confidence is not evidence."
-                        : phase === "guessing"
-                          ? "Sometimes the obvious answer is obvious."
-                          : "Friendships remain under investigation."}
-                </p>
-              </section>
-            </aside>
+                {isAdmin && (
+                  <section className={`${panelStyle} p-5`}>
+                    <p className="text-[10px] font-black tracking-[.2em] text-rose-300">
+                      HOST CONTROLS
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-rose-100/45">
+                      You play like everyone else, but you still control when
+                      discussion and voting begin.
+                    </p>
+                    {phase === "clues" && (
+                      <button
+                        onClick={() =>
+                          adminPhaseAction("start_impostor_discussion")
+                        }
+                        disabled={
+                          adminActionLoading || clueProgress !== totalPlayers
+                        }
+                        className={`${buttonStyle} mt-4 w-full`}
+                      >
+                        {clueProgress === totalPlayers
+                          ? "Start discussion"
+                          : "Waiting for clues"}
+                      </button>
+                    )}
+                    {phase === "discussion" && (
+                      <button
+                        onClick={() =>
+                          adminPhaseAction("start_impostor_voting")
+                        }
+                        disabled={adminActionLoading}
+                        className={`${buttonStyle} mt-4 w-full`}
+                      >
+                        Start voting
+                      </button>
+                    )}
+                  </section>
+                )}
+                <section className="rounded-2xl border border-dashed border-rose-950 p-5">
+                  <p className="text-[10px] font-black tracking-[.2em] text-rose-200/35">
+                    UNREQUESTED ADVICE
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-rose-100/45">
+                    {phase === "clues"
+                      ? "Being suspiciously quiet is also suspicious."
+                      : phase === "discussion"
+                        ? "The loudest person isn't always the liar."
+                        : phase === "voting" || phase === "revote"
+                          ? "Confidence is not evidence."
+                          : phase === "guessing"
+                            ? "Sometimes the obvious answer is obvious."
+                            : "Friendships remain under investigation."}
+                  </p>
+                </section>
+              </aside>
+            )}
           </div>
         )}
         <div className="mt-8 opacity-60">
